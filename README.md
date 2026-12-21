@@ -2,7 +2,7 @@
 
 An Android and iOS app for one user, with a private job feed for mobile engineering and AI/ML roles. A scheduled Python worker feeds Supabase PostgreSQL. Flutter signs in with Supabase Auth and reads through RLS. Push is optional. No hosted application server, paid search, subscriptions or store distribution.
 
-**Local build, external setup pending.** The release APK opens a connection screen. It needs your own Free project with migrations and an authorized account. Never enter a database password or service key there. No external deployment has been performed.
+**Private deployment active.** The configured Android release opens directly to sign-in. Its public client configuration is supplied at build time. A fresh build without these values opens a connection screen. Use a dedicated Free project with migrations and an authorized account. Never enter a database password or service key in the app. The collector runs on the operator's Mac, independent of the phone.
 
 ## Start here
 

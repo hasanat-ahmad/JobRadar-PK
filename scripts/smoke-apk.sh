@@ -20,7 +20,12 @@ for i in {1..6}; do
  "$adb" -s emulator-5682 shell uiautomator dump /data/local/tmp/radar.xml
  "$adb" -s emulator-5682 shell cat /data/local/tmp/radar.xml > "$dir/ui.xml"
  if grep -q 'Project URL' "$dir/ui.xml" && grep -q 'Publishable key' "$dir/ui.xml"; then
+   test "${EXPECT_CONNECTED:-0}" != 1 || exit 1
    echo 'Verified setup screen and both configuration fields'
+   exit 0
+ fi
+ if grep -q 'Sign in' "$dir/ui.xml" && grep -q 'Email' "$dir/ui.xml" && grep -q 'Password' "$dir/ui.xml"; then
+   echo 'Verified connected app sign-in screen'
    exit 0
  fi
 done

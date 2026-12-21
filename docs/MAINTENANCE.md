@@ -13,3 +13,25 @@ Use a private encrypted volume for backups. Preserve the Android keystore and pa
 For recovery create a separate Free project within allowance or isolated PostgreSQL. Reapply migrations in order, reprovision the personal Auth account, reauthorize its UUID and reingest jobs. Reconcile restored private rows to the new user ID and canonical source IDs in a transaction. Skip unavailable jobs. Do not restore device tokens or replay the outbox. Re-register devices, validate ownership, test the app, then restart schedules. If the Android key is lost, a new key requires reinstalling the app.
 
 Review dependency advisories before updating locks. Run the full suite and the Android and iOS builds after changes. Pause an unhealthy worker by setting RADAR_ENABLED=false, disabling local schedules and revoking the worker login if necessary. Remove membership for immediate RLS denial after device loss.
+
+## Private Mac worker
+Run these commands as the signed-in operator. The two-hour timer pauses when the Mac is unavailable. The first command shows the last exit code. The second command shows the last run state and monthly slot count.
+
+```sh
+worker_root="$HOME/Library/Application Support/JobRadar PK"
+launchctl print "gui/$(id -u)/pk.jobradar.collect"
+cat "$worker_root/private/schedule.json"
+tail "$worker_root/private/sync.log"
+tail "$worker_root/private/errors.log"
+```
+
+To trigger a due-source check, run `launchctl kickstart "gui/$(id -u)/pk.jobradar.collect"`. To pause until login, run `launchctl bootout "gui/$(id -u)/pk.jobradar.collect"`. Restore with `launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/pk.jobradar.collect.plist"`. For a persistent pause, use launchctl disable on that service and boot it out. Use launchctl enable before restoring.
+
+To renew a revoked Google session, sign in interactively on the Mac with the project owner. Do not paste credentials into chat or Git.
+
+```sh
+export CLOUDSDK_CONFIG="$worker_root/google-config"
+"$worker_root/google-cloud-sdk/bin/gcloud" auth login
+```
+
+The machine's application support directory contains restricted credentials. Never archive it into a repository or share its contents. The release signing files are independent. Keep the generated personal app login in a password manager.

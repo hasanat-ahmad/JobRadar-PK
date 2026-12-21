@@ -8,4 +8,5 @@ mypy src
 bandit -r src -ll
 pytest -q --ignore=tests/test_db.py --cov=jobradar --cov-report=
 cd ..
+pytest -q scripts/test_scheduled.py
 JR_COVERAGE=1 scripts/db-test.sh

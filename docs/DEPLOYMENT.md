@@ -1,5 +1,12 @@
 # Private deployment guide
-No service has been provisioned. Stop if any step requires billing. Do not use a public repository, upload the APK, or give a scraping process administrative secrets.
+The existing personal deployment already has migrations 001–004, restricted signup, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
+
+## Current private installation
+Open the configured APK, sign in with the separate JobRadar login, and select Settings to opt in to new job alerts. Grant Android notification permission and save preferences. Only new matching listings are eligible. The default build without private client defines still has push disabled.
+
+The worker is installed separately under `~/Library/Application Support/JobRadar PK`. Its code and locked Python environment are independent of this checkout. Deploy reviewed changes explicitly. The per-user agent `pk.jobradar.collect` runs when loaded and every 7,200 seconds while logged in, subject to sleep and connectivity. It reserves 4 MB of database egress per invocation in addition to the configured reserve. The first daily run expands the registry. Every sync checks deadlines and pruning. Inspect the private status file and logs with the commands in MAINTENANCE.md.
+
+The active installation uses short-lived IAM tokens. Its dedicated service account has only `cloudmessaging.messages.create`. The operator's Google account has `iam.serviceAccounts.getAccessToken` on that service account. The private worker calls the local Google CLI, obtains a ten-minute token, and passes it only to the push process through stdin. No service account key is required. The local Google CLI session remains sensitive and may need renewal. The optional service-account-file setup below is only for other approved environments. Never disable an organization key restriction.
 
 ## Supabase
 1. Create a dedicated Free project without payment information. Use its SQL editor to apply every file in supabase/migrations once in order. Never apply supabase/tests. Confirm public is exposed to the Data API and radar is private. Review the grants and run scripts/check.sh locally first.

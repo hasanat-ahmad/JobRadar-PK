@@ -28,11 +28,13 @@ Checks mark locally implemented milestones. Open external acceptance gates remai
 - [x] Phase 3 adapters, 19 pending companies, four PK evidence links, pending URL expansion and schedules.
 - [ ] Enable direct employers only with documented permission. No approved general search or dynamic browser.
 - [x] Phase 5 local lifecycle and conditional fetch tests, preference trigger, mock FCM delivery and seven workflow definitions.
-- [ ] Configure an approved runner, measure actual quotas and verify FCM registration and delivery.
+- [x] Configure a private Mac worker and validate the FCM HTTP v1 sender.
+- [ ] Measure dashboard usage and verify registration and delivery on a physical Android phone.
 - [x] Phase 6 offline tests and release controls ran locally. 56 Python/Postgres tests, 84.58% combined worker coverage, 7 Flutter tests. Mypy, Ruff, Bandit threshold, Gitleaks, OSV, pip-audit, Actionlint, Flutter analysis and format passed.
-- [ ] Verify Supabase Auth and REST on a disposable hosted project, native dependency coverage, physical device and session revocation.
+- [x] Verify hosted Supabase sign-in, refresh, logout, authorized REST access and anonymous denial.
+- [ ] Complete native dependency review and physical-device tests.
 - [x] Phase 7 guides and private APK. The original macOS build was retired at the owner’s request. Final emulator test confirmed installation, cold launch and both setup fields.
-- [ ] Deployment and live account configuration remain external. No resources or billing activated.
+- [x] Configured the existing Supabase and Firebase projects without enabling billing.
 
 See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.md). No production readiness claim.
 
@@ -40,3 +42,9 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Removed the macOS runner and its secure-storage overrides, disabled iOS desktop compatibility and added a CI check for the Android and iOS platform set.
 - [x] Added migration 004 to restrict new device registrations and excluded legacy desktop devices from push delivery. Verified in disposable PostgreSQL.
 - [x] Flutter rejected a macOS release build. The signed Android release rebuilt successfully. Seven Flutter tests and 56 Python and PostgreSQL tests passed. The iOS project file passed syntax validation. Device signing remains unverified.
+
+## Firebase connection
+- [x] Registered the Android package in the owner's existing Firebase project. Verified the SDK configuration, rebuilt the signed APK with FCM enabled and confirmed the project and app IDs in the Android binary. Local configuration remains ignored by Git.
+- [x] The hosted database accepted all four migrations. All 11 public tables use RLS. A live run inserted 26 listings from four successful endpoints. Pagination returned 20 and 6 records. The signed Android APK launched to sign-in on the emulator.
+- [x] The private scheduler completed sync and discovery. FCM accepted a validation-only request using a short-lived sender token. Service account key creation was blocked by Google policy and remains disabled.
+- [ ] Device token persistence and real notification display require an opted-in device.

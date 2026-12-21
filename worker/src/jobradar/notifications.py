@@ -75,11 +75,17 @@ def main():
     project = os.environ["FCM_PROJECT"]
     if not re.fullmatch("[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
         raise ValueError
-    credentials = service_account.Credentials.from_service_account_file(
-        os.environ["GOOGLE_APPLICATION_CREDENTIALS"],
-        scopes=["https://www.googleapis.com/auth/firebase.messaging"],
-    )
-    credentials.refresh(Request())
+    if os.environ.get("FCM_TOKEN_STDIN") == "1":
+        token = sys.stdin.read(8193).strip()
+        if not 20 <= len(token) <= 8192 or len(token.split()) != 1:
+            raise ValueError("Invalid sender authorization")
+    else:
+        credentials = service_account.Credentials.from_service_account_file(
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"],
+            scopes=["https://www.googleapis.com/auth/firebase.messaging"],
+        )
+        credentials.refresh(Request())
+        token = credentials.token
     with (
         connection("radar_push") as db,
         httpx.Client(timeout=8, trust_env=False) as client,
@@ -88,7 +94,7 @@ def main():
             db,
             client,
             f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
-            credentials.token,
+            token,
         )
 
 
