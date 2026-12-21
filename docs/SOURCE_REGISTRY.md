@@ -1,0 +1,14 @@
+# Source registry
+| Provider | Scope | Target interval | Latest live check |
+|---|---|---|---|
+| Himalayas | Pakistan ML search | 2 hours | 16 matches |
+| Himalayas | Pakistan mobile search | 2 hours | 10 matches |
+| Remote OK | First API page | 6 hours | 0 matches |
+| Arbeitnow | First API page, Europe focused | Daily | 0 matches |
+
+This is one sample. No fixtures are inserted into live data. The two Himalayas queries are one provider. See [permission evidence](SOURCE_COMPLIANCE.md). Company candidates live in config/companies.yaml. Official Pakistan presence evidence for [Motive](https://gomotive.com/company/careers/technical-support-engineer/), [Arbisoft](https://arbisoft.com/careers), [Devsinc](https://devsinc.com/career/) and [10Pearls](https://10pearls.com/get-in-touch/) is independent of scraping permission. The remaining candidates are unevaluated. All direct company fetches stay disabled.
+
+## Add a source
+1. Review operator identity, PK evidence, official API documentation, terms, robots, attribution, cache rules and quotas. Record date and supporting URLs in SOURCE_COMPLIANCE.md. Public visibility alone is insufficient.
+2. Add a unique entry with name, kind, url, interval in minutes and approved false in config/sources.yaml. Use company for JSON-LD or a reviewed CSS anchor selector, ats for common public job JSON, feed for RSS or Atom. Set company and any reviewed apply_hosts. Use 240 minutes or longer for static pages. Never enable a dynamic browser without complete isolation. Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee formats vary. Check their actual field names and availability before enabling. The generic parser does not guarantee complete vendor coverage.
+3. Add sanitized fixtures and mapping tests. Review exact application domains in the mobile safeLink function and rebuild. Test in isolated PostgreSQL. Set approved true only after review. A changed endpoint needs a fresh name or explicit operator review of the stored base_url. An existing disabled source also needs an administrative change of compliance_status and enabled. Remove approval and disable its database row when terms change.

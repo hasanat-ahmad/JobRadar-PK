@@ -1,0 +1,60 @@
+# Private deployment guide
+No service has been provisioned. Stop if any step requires billing. Do not use a public repository, upload the APK, or give a scraping process administrative secrets.
+
+## Supabase
+1. Create a dedicated Free project without payment information. Use its SQL editor to apply every file in supabase/migrations once in order. Never apply supabase/tests. Confirm public is exposed to the Data API and radar is private. Review the grants and run scripts/check.sh locally first.
+2. In [Auth configuration](https://supabase.com/docs/guides/auth/general-configuration) disable new signups, anonymous sign-ins and unused providers. Use the Auth administration UI to create and confirm your personal email and password account. Store the password in a password manager. Run the following using the SQL editor, replacing the UUID placeholder. Keep membership limited to yourself.
+
+```sql
+insert into radar.members(user_id) values ('<confirmed-auth-user-uuid>');
+create role jobradar_collect login noinherit;
+create role jobradar_notify login noinherit;
+grant radar_ingest to jobradar_collect;
+grant radar_push to jobradar_notify;
+```
+
+3. Set separate strong role passwords through an administrative TLS psql connection using its interactive password prompts. Use a session connection, never transaction pooling. If custom roles or grants are unavailable, keep workers disabled and use the local tests. Do not substitute postgres or a service-role key.
+
+```text
+\password jobradar_collect
+\password jobradar_notify
+```
+
+4. Copy the Supabase database connection details for each role. Use a verified root certificate from the project connection settings via PGSSLROOTCERT, direct host or compatible session pooler and port 5432. Percent-encode URL components. The worker enforces verify-full. Keep the URL in your local secret manager or a mode 600 ignored .env file. Shell scripts expect exported variables, they do not load files automatically. Never paste secrets into shell history. The following illustrates variable names only.
+
+```text
+DATABASE_URL=postgresql://jobradar_collect:<encoded-password>@db.<project-ref>.supabase.co:5432/postgres
+PGSSLROOTCERT=/absolute/path/to/root.crt
+EGRESS_MB=<current numeric monthly egress in MB>
+```
+
+5. Run uv sync --locked --directory worker, scripts/run.sh sync, then scripts/run.sh discover. Inspect public.scrape_runs and public.source_run_logs in SQL editor. Verify an active listing in public.jobs. The empty feed is valid when no jobs match.
+6. Open JobRadar PK. Enter the project's HTTPS URL and public sb_publishable_ key from the API settings on first launch or compile with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY via --dart-define-from-file using a dedicated client-only ignored JSON file. Never pass .env or a service account file into Flutter. Use a 20-character project reference. Sign in with your confirmed personal account. For a wrong project clear app data and reconfigure. Use administrator-assisted password recovery. No email link handler is enabled.
+7. Before relying on it, verify sign-in, cold restart, logout, failed login, a bookmark, a note, expiry and membership revocation on a test account. Delete account permanently removes the Auth identity and cascades private records. Check hosted role privileges in a disposable test project first.
+
+## Android
+Use the existing local release APK or regenerate it. scripts/key.sh only creates a new key when no key exists. Back up both signing files privately. A replacement key cannot upgrade the existing install.
+
+```sh
+# Fresh checkout only
+bash scripts/key.sh
+cd mobile
+flutter pub get --enforce-lockfile
+flutter build apk --release
+apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Use apksigner from Android SDK build-tools and adb from platform-tools. Alternatively transfer privately, verify SHA-256, temporarily grant installation permission to the chosen file manager and revoke it after installation. No store required. Never publish an unsigned build. The package is pk.jobradar.jobradar.
+
+## Apple Silicon and iOS
+Install Xcode, complete its initial setup, run flutter doctor, then flutter build macos --release in mobile. Open build/macos/Build/Products/Release/jobradar.app locally. It uses the standard login Keychain with account namespace pk.jobradar.jobradar. The private build is locally signed and not notarized. For iOS use the generated Runner workspace and a personal development team, unique bundle ID and matching Keychain capabilities. Personal provisioning can expire and require rebuilding. iOS signing and push have not been verified. No store distribution or paid membership assumed.
+
+## Scheduled operation
+The app works with manual sync. For a local schedule run scripts/run.sh sync every two hours on a trusted machine and discover and expire daily through your scheduler. Supply the collection login, current dashboard value and trusted CA to each job through a secure environment. Do not put secrets in a crontab. One example on macOS is a private launchd user agent using an absolute path to an operator-owned wrapper that exports values from a password manager and invokes scripts/run.sh. Use StartInterval 7200 for sync and 86400 for daily maintenance. Sleep and power-off interrupt execution.
+
+For GitHub use a private project and protected main branch only after reviewing usage and approving external deployment. Use a dedicated disposable self-hosted macOS ARM64 runner with uv, Flutter, Android tooling, PostgreSQL tools, Python, and the pinned security tools on PATH. scripts/scanners.sh downloads verified binaries into .local on Apple Silicon. Install them outside the checkout for CI. Do not use the development directory as a runner workspace. Checkout cleans ignored files. Configure PGSSLROOTCERT on the runner. Set Actions secret INGEST_DATABASE_URL and variable EGRESS_MB. Set RADAR_ENABLED to true only after checks. Dispatch collect_jobs manually, inspect the aggregate summary then monitor the default schedule. For android_build provide $HOME/.jobradar/key.properties on the runner with absolute storeFile outside the checkout. Use an isolated signing runner with no exposure to untrusted jobs. No artifacts are uploaded. Disable RADAR_ENABLED to stop. No PR triggers are configured.
+
+## Optional Android notifications
+Create a Spark project and register the package above. Enable [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api). Use a dedicated service account with only messaging send privileges. Store its JSON on the trusted sender outside the repository with mode 600. Set GOOGLE_APPLICATION_CREDENTIALS to its absolute path, FCM_PROJECT to project ID and DATABASE_URL to the jobradar_notify session URL. For Actions use PUSH_DATABASE_URL as a secret and FCM_CREDENTIAL_FILE, FCM_PROJECT and FCM_ENABLED=true as variables. Restrict key access to the sender.
+Build the client with --dart-define-from-file using an ignored client.private.json containing only FCM_ENABLED=true, FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_SENDER and FIREBASE_PROJECT from Android app settings. Restrict the public API key to the package and signing certificate where supported. The default APK has push disabled. On the phone allow notifications, select preferences and save. After a new job matches, run scripts/run.sh push. Confirm the event status, foreground snackbar, background system notification and job navigation. FCM acceptance does not guarantee display. A notification contains generic text and job UUID only. Never use a real account deletion as a smoke test.

@@ -1,0 +1,25 @@
+# Database
+Apply migrations once in numerical order. 001 creates tables, roles and policies, 002 adds client projections and 003 limits expired data. Supabase supplies auth.users and auth.uid(). The local equivalents in supabase/tests/auth.sql are strictly test fixtures. The seed contains no invented jobs.
+
+```mermaid
+erDiagram
+ companies ||--o{ jobs : employs
+ companies o|--o{ sources : owns
+ jobs ||--o{ job_sources : identifies
+ sources ||--o{ job_sources : contributes
+ scrape_runs ||--o{ source_run_logs : records
+ sources ||--o{ source_run_logs : reports
+ users ||--o| members : authorized
+ users ||--o| user_preferences : configures
+ users ||--o{ saved_jobs : saves
+ jobs ||--o{ saved_jobs : saved
+ users ||--o{ applications : tracks
+ jobs ||--o{ applications : target
+ users ||--o{ device_tokens : registers
+ users ||--o{ notification_events : receives
+ jobs ||--o{ notification_events : triggers
+```
+
+A unique canonical URL and (source_id, external_job_id) bind job identity. New-job events are unique by user, job and type. User-owned records cascade on account deletion. All times use timestamptz. Today uses Asia/Karachi. Membership is checked in the private radar schema on every client policy. No anonymous access. Client source grants exclude network configuration and validators. Only trusted ingestion may write shared jobs. The sender can read pending recipients but cannot insert events. No client writes to the outbox.
+
+The worker prunes run logs after 30 days, pending URLs and inactive tokens after 60 days and events after 30 days. Unreferenced expired listings are removed after 90 days or on the next cleanup for Himalayas. Tracked rows retain a minimal reference and lose detailed descriptions and salaries. Expired Himalayas records are hidden immediately from client queries, including Saved and Applications. Use encrypted private backups for notes.

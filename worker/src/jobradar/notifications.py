@@ -1,0 +1,99 @@
+import os
+import re
+import sys
+
+import httpx
+from google.auth.transport.requests import Request
+from google.oauth2 import service_account
+
+from .database import connection
+
+
+def send(client, url, access, row):
+    response = client.post(
+        url,
+        headers={"Authorization": "Bearer " + access},
+        json={
+            "message": {
+                "token": row["token"],
+                "notification": {"title": "JobRadar PK", "body": "New job match"},
+                "data": {"job_id": str(row["job_id"])},
+                "android": {"notification": {"tag": str(row["job_id"])}},
+            }
+        },
+    )
+    if response.status_code == 200:
+        return "SENT"
+    if response.status_code == 404 and any(
+        e.get("errorCode") == "UNREGISTERED"
+        for e in response.json().get("error", {}).get("details", [])
+    ):
+        return "INVALID"
+    return "PENDING" if response.status_code in (429, 500, 502, 503, 504) else "FAILED"
+
+
+def deliver(db, client, url, access):
+    if not db.execute("select pg_try_advisory_lock(51034) ok").fetchone()["ok"]:
+        return
+    db.execute(
+        "delete from notification_events where created_at<now()-interval '30 days'"
+    )
+    db.execute("delete from device_tokens where last_seen_at<now()-interval '60 days'")
+    rows = db.execute("""select e.id,e.user_id,e.job_id,d.token,e.attempt_count from notification_events e
+ join jobs j on j.id=e.job_id join radar.members m on m.user_id=e.user_id
+ join user_preferences p on p.user_id=e.user_id
+ join lateral (select token from device_tokens where user_id=e.user_id order by last_seen_at desc limit 1) d on true
+ where p.notification_enabled and j.status='ACTIVE' and (j.expires_at is null or j.expires_at>now())
+ and e.delivery_status='PENDING' and e.due_at<=now() and attempt_count<3
+ and e.created_at>now()-interval '2 days' order by e.created_at limit 20""").fetchall()
+    for row in rows:
+        db.execute(
+            "update notification_events set attempt_count=attempt_count+1,due_at=now()+interval '2 hours' where id=%s",
+            (row["id"],),
+        )
+        try:
+            status = send(client, url, access, row)
+        except (httpx.HTTPError, ValueError):
+            status = "PENDING"
+        if status == "INVALID":
+            db.execute(
+                "delete from device_tokens where user_id=%s and token=%s",
+                (row["user_id"], row["token"]),
+            )
+        if row["attempt_count"] >= 2 and status == "PENDING":
+            status = "FAILED"
+        db.execute(
+            "update notification_events set delivery_status=%s,sent_at=case when %s='SENT' then now() end where id=%s",
+            (status, status, row["id"]),
+        )
+        if status == "PENDING":
+            break
+    print({"eligible": len(rows)})
+
+
+def main():
+    project = os.environ["FCM_PROJECT"]
+    if not re.fullmatch("[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
+        raise ValueError
+    credentials = service_account.Credentials.from_service_account_file(
+        os.environ["GOOGLE_APPLICATION_CREDENTIALS"],
+        scopes=["https://www.googleapis.com/auth/firebase.messaging"],
+    )
+    credentials.refresh(Request())
+    with (
+        connection("radar_push") as db,
+        httpx.Client(timeout=8, trust_env=False) as client,
+    ):
+        deliver(
+            db,
+            client,
+            f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
+            credentials.token,
+        )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        sys.exit("NOTIFICATION_ERROR")

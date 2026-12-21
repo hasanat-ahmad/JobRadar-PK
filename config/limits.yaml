@@ -1,0 +1,5 @@
+requests: 12
+per_source: 2
+body_bytes: 3000000
+misses: 3
+open_after: 3

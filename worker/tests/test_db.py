@@ -1,0 +1,164 @@
+import os
+
+import psycopg
+import pytest
+from psycopg.rows import dict_row
+
+from jobradar.config import config
+from jobradar.database import expire, save
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_db():
+    with psycopg.connect(row_factory=dict_row) as db:
+        c = config("sources")[0]
+        db.execute("set role radar_ingest")
+        sid = db.execute(
+            "insert into sources(name) values('test') returning id"
+        ).fetchone()["id"]
+        raw = dict(
+            company="x'; drop table jobs; --",
+            location="Pakistan",
+            title="Flutter Developer",
+            external_id="1",
+            apply_url="https://himalayas.app/test",
+        )
+        assert save(db, c, sid, raw) == 1
+        assert save(db, c, sid, raw) == 2
+        db.execute("update jobs set expires_at=now()")
+        expire(db)
+        assert db.execute("select status from jobs").fetchone()["status"] == "EXPIRED"
+        db.execute("reset role")
+        for table in ("jobs", "job_sources", "notification_events"):
+            assert len(db.execute("select * from " + table).fetchall()) == 1
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_sync(monkeypatch):
+    import json
+    import subprocess
+
+    import httpx
+
+    from jobradar.database import sync
+    from jobradar.discovery import expand
+    from jobradar.notifications import deliver
+
+    cfg = config("sources")
+    live = os.environ.get("LIVE_CHECK") == "1"
+    if not live:
+        raw = dict(
+            company="Test",
+            location="Pakistan",
+            title="Flutter Internship",
+            external_id="another",
+            expires_at="2099-12-31T23:59:00Z",
+            apply_url="https://himalayas.app/companies/test/jobs/id",
+        )
+
+        def fake(*args, **kwargs):
+            assert "DATABASE_URL" not in kwargs["env"]
+            return subprocess.CompletedProcess(
+                [],
+                0,
+                stdout=json.dumps(dict(name=cfg[0]["name"], jobs=[raw], total=1))
+                + "\n"
+                + json.dumps(dict(name=cfg[1]["name"], error="TIMEOUT")),
+            )
+
+        monkeypatch.setattr(subprocess, "run", fake)
+    with psycopg.connect(row_factory=dict_row, autocommit=True) as db:
+        db.execute("set role radar_ingest")
+        sync(db)
+        expand(db)
+        db.execute("reset role")
+        run = db.execute(
+            "select * from scrape_runs order by started_at desc limit 1"
+        ).fetchone()
+        print(
+            db.execute(
+                "select name,job_count,consecutive_failures from sources where enabled order by name"
+            ).fetchall()
+        )
+        assert run["sources_succeeded"] == (len(cfg) if live else 1)
+        assert run["jobs_inserted"] > 0
+        db.execute("set role authenticated")
+        db.execute(
+            "select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false)"
+        )
+        assert db.execute("select authorized() ok").fetchone()["ok"]
+        n = db.execute("select active from overview").fetchone()["active"]
+        assert n == run["jobs_inserted"]
+        jid = db.execute("select id from listings limit 1").fetchone()["id"]
+        db.execute("insert into saved_jobs(job_id) values(%s)", (jid,))
+        db.execute(
+            "insert into applications(job_id,application_status,notes) values(%s,'APPLIED','private')",
+            (jid,),
+        )
+        db.execute(
+            "insert into device_tokens(token,platform) values(repeat('a',30),'android')"
+        )
+        db.execute(
+            "select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false)"
+        )
+        assert not db.execute(
+            "select from listings where saved or notes is not null"
+        ).fetchall()
+        assert not db.execute("select from device_tokens").fetchall()
+        db.execute("reset role")
+        db.execute("set role radar_push")
+        with httpx.Client(
+            transport=httpx.MockTransport(lambda _: httpx.Response(200))
+        ) as client:
+            deliver(db, client, "https://example.org", "mock")
+        assert db.execute(
+            "select count(*) n from notification_events where delivery_status='SENT'"
+        ).fetchone()["n"] == min(n, 20)
+        db.execute("reset role")
+        db.execute("set role authenticated")
+        db.execute("select delete_self()")
+        assert not db.execute("select authorized() ok").fetchone()["ok"]
+        assert not db.execute("select from listings").fetchall()
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_snapshot_and_outage():
+    from jobradar.database import record
+
+    with psycopg.connect(row_factory=dict_row, autocommit=True) as db:
+        db.execute("set role radar_ingest")
+        c = {
+            "name": "Snapshot",
+            "url": "https://example.org",
+            "kind": "company",
+            "complete_snapshot": True,
+        }
+        sid = db.execute(
+            "insert into sources(name) values('Snapshot') returning id"
+        ).fetchone()["id"]
+        run = db.execute(
+            "insert into scrape_runs(status) values('RUNNING') returning id"
+        ).fetchone()["id"]
+        raw = {
+            "company": "Fixture",
+            "title": "Android Developer",
+            "external_id": "fixture",
+            "location": "Pakistan",
+            "apply_url": "https://example.org/job",
+        }
+
+        def submit(data):
+            with db.transaction():
+                record(db, run, c, sid, data, 1)
+            return db.execute(
+                "select status from jobs where attribution='Snapshot'"
+            ).fetchone()["status"]
+
+        assert submit({"jobs": [raw], "total": 1}) == "ACTIVE"
+        assert submit({"jobs": [], "unchanged": True, "total": 0}) == "ACTIVE"
+        for _ in range(4):
+            assert submit({"error": "TIMEOUT"}) == "ACTIVE"
+        for status in ("POSSIBLY_EXPIRED", "POSSIBLY_EXPIRED", "EXPIRED"):
+            assert submit({"jobs": [], "total": 1}) == status
+        assert submit({"jobs": [raw], "total": 1}) == "ACTIVE"
+        db.execute("reset role")

@@ -1,0 +1,180 @@
+import hashlib
+import re
+import unicodedata
+from datetime import UTC, datetime
+
+from bs4 import BeautifulSoup
+from pydantic import BaseModel, ConfigDict, Field
+from rapidfuzz.fuzz import ratio
+
+from .config import config
+from .security import host
+
+K = config("keywords")
+
+
+class Listing(BaseModel):
+    model_config = ConfigDict(str_max_length=20000, allow_inf_nan=False, extra="forbid")
+    title: str = Field(min_length=2, max_length=220)
+    company: str = Field(min_length=1, max_length=180)
+    description: str | None = None
+    location: str | None = Field(default=None, max_length=500)
+    apply_url: str
+    external_id: str = Field(max_length=2048, min_length=1)
+    posted_at: datetime | None = None
+    expires_at: datetime | None = None
+    salary_min: float | None = Field(None, ge=0)
+    salary_max: float | None = Field(None, ge=0)
+    salary_currency: str | None = Field(None, max_length=10)
+    salary_period: str | None = None
+    work_mode: str | None = None
+    employment_type: str | None = None
+    experience_level: str | None = None
+
+
+def clean(value):
+    soup = BeautifulSoup(str(value)[:100000], "lxml")
+    for tag in soup(["script", "style", "iframe", "noscript"]):
+        tag.decompose()
+    return " ".join(
+        "".join(
+            c
+            for c in unicodedata.normalize("NFKC", soup.get_text(" "))
+            if unicodedata.category(c) != "Cf"
+        ).split()
+    )[:16000]
+
+
+def matches(group, text):
+    return [
+        w
+        for w in K[group]
+        if re.search(r"(?<!\w)" + re.escape(w) + r"(?:s)?(?!\w)", text, re.IGNORECASE)
+    ]
+
+
+def classify(title, description):
+    if matches("negative", title):
+        return "IRRELEVANT", [], 0.0
+    found = [matches(g, title) for g in ("mobile", "ai")]
+    confidence = 0.94
+    if not any(found) and re.search(
+        r"engineer|developer|scientist|intern|trainee", title, re.IGNORECASE
+    ):
+        found = [
+            m if len(m := matches(g, description[:1500])) >= 2 else []
+            for g in ("mobile", "ai")
+        ]
+        confidence = 0.74
+    a, b = found
+    return (
+        (
+            "BOTH"
+            if a and b
+            else "MOBILE_DEVELOPMENT"
+            if a
+            else "AI_ML"
+            if b
+            else "UNCERTAIN"
+        ),
+        a + b,
+        confidence if a or b else 0.0,
+    )
+
+
+def process(raw, allowed, verified=False):
+    j = Listing.model_validate(
+        {
+            k: clean(v)
+            if isinstance(v, str) and k not in ("apply_url", "external_id")
+            else v
+            for k, v in raw.items()
+        }
+    )
+    host(j.apply_url, allowed)
+    for d in (j.posted_at, j.expires_at):
+        if d and d.tzinfo is None:
+            raise ValueError("VALIDATION_ERROR")
+    if j.salary_min and j.salary_max and j.salary_max < j.salary_min:
+        raise ValueError
+    loc = j.location or ""
+    city = re.search(
+        r"\b("
+        + "|".join(c for c in config("discovery")["cities"] if c != "Pakistan")
+        + r")\b",
+        loc,
+        re.IGNORECASE,
+    )
+    pk = re.search(r"\b(Pakistan|PK)\b", loc, re.IGNORECASE)
+    if not (
+        verified
+        or (
+            pk
+            and (
+                city
+                or loc.lower() in ("pakistan", "pk")
+                or re.search("pakistan", j.description or "", re.IGNORECASE)
+            )
+        )
+    ):
+        return None
+    desc = j.description or ""
+    cat, reasons, score = classify(j.title, desc)
+    if score < 0.7:
+        return None
+    text = j.title + " " + desc
+    level = next(
+        (
+            v
+            for p, v in [
+                ("intern|trainee|apprentice", "Internship"),
+                ("junior|entry.level|fresh|graduate", "Junior"),
+                ("senior|lead|principal|staff|sr\\.", "Senior"),
+                ("mid.level", "Mid"),
+            ]
+            if re.search(p, j.title + " " + (j.experience_level or ""), re.IGNORECASE)
+        ),
+        j.experience_level,
+    )
+    years = re.search(
+        r"\b(\d{1,2})(?:\s*(?:-|to)\s*(\d{1,2}))?\+? years? (?:of )?experience",
+        text,
+        re.IGNORECASE,
+    )
+    return dict(
+        j.model_dump(exclude={"experience_level"}),
+        experience_level=level,
+        priority={"Internship": 0, "Junior": 1}.get(level or "", 2),
+        country="Pakistan" if pk else None,
+        normalized_title=j.title.casefold(),
+        canonical_url=j.apply_url.split("?utm_")[0],
+        fingerprint=hashlib.sha256(desc.casefold().encode()).hexdigest(),
+        skills=matches("skills", text) + matches("mobile", text) + matches("ai", text),
+        category=cat,
+        classification_reasons=reasons,
+        classification_confidence=score,
+        minimum_experience=int(years[1]) if years else None,
+        maximum_experience=int(years[2]) if years and years[2] else None,
+        status="EXPIRED"
+        if j.expires_at and j.expires_at <= datetime.now(UTC)
+        else "ACTIVE",
+    )
+
+
+def similar(a, b):
+    return bool(
+        a["description"]
+        and len(a["description"]) >= 100
+        and a["location"]
+        and all(
+            a[k] == b[k]
+            for k in (
+                "fingerprint",
+                "location",
+                "work_mode",
+                "experience_level",
+                "posted_at",
+            )
+        )
+        and ratio(a["normalized_title"], b["normalized_title"]) >= 97
+    )

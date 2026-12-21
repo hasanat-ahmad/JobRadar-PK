@@ -1,0 +1,24 @@
+name: verify_expired_jobs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: verify_expired_jobs
+  cancel-in-progress: false
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private && vars.RADAR_ENABLED == 'true'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: uv sync --locked --directory worker
+      - run: scripts/run.sh expire
+        env:
+          DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          EGRESS_MB: ${{ vars.EGRESS_MB }}

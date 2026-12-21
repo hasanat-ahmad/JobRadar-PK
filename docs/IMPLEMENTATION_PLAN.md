@@ -1,0 +1,37 @@
+# Implementation ledger · 2026-12-22
+
+Checks mark locally implemented milestones. Open external acceptance gates remain below.
+
+- [x] 0. Inspect repository/tools; audit free tiers and source compliance; create architecture, threat model, roadmap, AGENTS.md and conventions.
+- [x] 1. Foundation: monorepo, Python/Flutter tooling, environment handling, Supabase migrations/Auth/RLS, CI/security.
+- [x] 2. Collection engine: adapter interface, at least three verified compliant real sources if available, all three strategy abstractions, normalization/classification/deduplication, URL security, persistence and health. Demonstrate real collection before advanced UI.
+- [ ] 3. Hybrid expansion: verified company registry, ATS, permitted boards, discovery, pending verification and schedules.
+- [x] 4. Flutter: auth, navigation, design system, dashboard, feed, filters, details, saved jobs, applications, settings and source monitoring.
+- [ ] 5. Automation: scheduled/manual workflows, expiry verification, FCM, deduplication, deep links and quotas.
+- [ ] 6. Security and QA: execute tests and review authentication, RLS, network, URLs, secrets, dependencies, workflows; fix findings and regressions.
+- [x] 7. Deployment/documentation: Supabase/Firebase/GitHub Secrets setup, workflow activation, APK, private installation, macOS setup, maintenance, backup/recovery and limitations.
+
+0 · Read specification, inspected Apple Silicon tools and checked policies. Only explicit API permissions qualify. Pending company verification remains in expansion.
+
+1 · Flutter platforms generated and both locks resolved. PostgreSQL 16 migration and basic RLS checks passed with simulated Auth. CI gates tracked in phases 5–6.
+2 · Live isolated fetch 40 records, 26 matches before dedup. Fixed URL encoding rejection. One approved provider with two search queries, no claim of verified employer domicile. Persistence passed on disposable PostgreSQL.
+
+3 · 32 offline tests passed. ATS, company, feed, manual and sitemap formats added. Pending registry only, no arbitrary domain fetch. External company approvals outstanding.
+
+4 · Private APK signed and verified, 5 Flutter tests passed after fixing the mock client. Hosted Auth and physical device verification remain external.
+5 · Seven workflows, outbox sender and optional Android push registration written. Actionlint passed. Push and scheduled runs need operator configuration.
+6 · OSV identified 3 advisories for Soup Sieve on Python <3.11.5. Require patched interpreter and library. The rescan passed.
+6 · 52 offline Python/PostgreSQL tests, 80.94% combined, 99% network security. Patched OSV scan and Dart analyzer clean. Android emulator installed and launched the private release. macOS signing entitlement required a certificate. The standard login Keychain build succeeded. Added two documented public feeds, rechecking all paths.
+2–3 · Live run repeated with four endpoints and three providers. All succeeded. 26 inserted (16 ML, 10 mobile), all from Himalayas. No matches on the other first pages. Four official company presence links recorded, direct crawling stays pending.
+
+## Latest verification
+- [x] Phase 3 adapters, 19 pending companies, four PK evidence links, pending URL expansion and schedules.
+- [ ] Enable direct employers only with documented permission. No approved general search or dynamic browser.
+- [x] Phase 5 local lifecycle and conditional fetch tests, preference trigger, mock FCM delivery and seven workflow definitions.
+- [ ] Configure an approved runner, measure actual quotas and verify FCM registration and delivery.
+- [x] Phase 6 offline tests and release controls ran locally. 56 Python/Postgres tests, 84.58% combined worker coverage, 7 Flutter tests. Mypy, Ruff, Bandit threshold, Gitleaks, OSV, pip-audit, Actionlint, Flutter analysis and format passed.
+- [ ] Verify Supabase Auth and REST on a disposable hosted project, native dependency coverage, physical device and session revocation.
+- [x] Phase 7 guides, private APK and macOS release. apksigner and codesign passed. Final emulator test confirmed installation, cold launch and both setup fields.
+- [ ] Deployment and live account configuration remain external. No resources or billing activated.
+
+See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.md). No production readiness claim.
