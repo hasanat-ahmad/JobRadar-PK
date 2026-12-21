@@ -17,4 +17,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - run: |
+          test -d mobile/android
+          test -d mobile/ios
+          for target in macos linux windows web; do
+            test ! -e "mobile/$target"
+          done
       - run: cd mobile && flutter pub get --enforce-lockfile && dart format --set-exit-if-changed lib test && flutter analyze && flutter test && flutter build apk --debug

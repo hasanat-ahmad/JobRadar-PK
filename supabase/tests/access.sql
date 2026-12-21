@@ -14,3 +14,18 @@ end$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $$begin if exists(select from user_preferences) then raise exception 'leak'; end if; end$$;
 reset role;
+set role authenticated;
+do $$
+declare target text;
+begin
+ foreach target in array array['macos','linux','windows','web',null] loop
+  begin
+   insert into device_tokens(token,platform) values(repeat('x',32),target);
+   raise exception 'non-mobile registration accepted';
+  exception when check_violation then null;
+  end;
+ end loop;
+ insert into device_tokens(token,platform) values(repeat('i',32),'ios');
+ delete from device_tokens where token=repeat('i',32);
+end $$;
+reset role;

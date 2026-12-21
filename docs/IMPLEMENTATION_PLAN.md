@@ -9,7 +9,7 @@ Checks mark locally implemented milestones. Open external acceptance gates remai
 - [x] 4. Flutter: auth, navigation, design system, dashboard, feed, filters, details, saved jobs, applications, settings and source monitoring.
 - [ ] 5. Automation: scheduled/manual workflows, expiry verification, FCM, deduplication, deep links and quotas.
 - [ ] 6. Security and QA: execute tests and review authentication, RLS, network, URLs, secrets, dependencies, workflows; fix findings and regressions.
-- [x] 7. Deployment/documentation: Supabase/Firebase/GitHub Secrets setup, workflow activation, APK, private installation, macOS setup, maintenance, backup/recovery and limitations.
+- [x] 7. Deployment/documentation: Supabase/Firebase/GitHub Secrets setup, workflow activation, APK, private installation, iOS setup, maintenance, backup/recovery and limitations.
 
 0 · Read specification, inspected Apple Silicon tools and checked policies. Only explicit API permissions qualify. Pending company verification remains in expansion.
 
@@ -31,7 +31,12 @@ Checks mark locally implemented milestones. Open external acceptance gates remai
 - [ ] Configure an approved runner, measure actual quotas and verify FCM registration and delivery.
 - [x] Phase 6 offline tests and release controls ran locally. 56 Python/Postgres tests, 84.58% combined worker coverage, 7 Flutter tests. Mypy, Ruff, Bandit threshold, Gitleaks, OSV, pip-audit, Actionlint, Flutter analysis and format passed.
 - [ ] Verify Supabase Auth and REST on a disposable hosted project, native dependency coverage, physical device and session revocation.
-- [x] Phase 7 guides, private APK and macOS release. apksigner and codesign passed. Final emulator test confirmed installation, cold launch and both setup fields.
+- [x] Phase 7 guides and private APK. The original macOS build was retired at the owner’s request. Final emulator test confirmed installation, cold launch and both setup fields.
 - [ ] Deployment and live account configuration remain external. No resources or billing activated.
 
 See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.md). No production readiness claim.
+
+## Mobile-only update
+- [x] Removed the macOS runner and its secure-storage overrides, disabled iOS desktop compatibility and added a CI check for the Android and iOS platform set.
+- [x] Added migration 004 to restrict new device registrations and excluded legacy desktop devices from push delivery. Verified in disposable PostgreSQL.
+- [x] Flutter rejected a macOS release build. The signed Android release rebuilt successfully. Seven Flutter tests and 56 Python and PostgreSQL tests passed. The iOS project file passed syntax validation. Device signing remains unverified.

@@ -22,12 +22,7 @@ class Radar extends StatefulWidget {
 }
 
 class _Radar extends State<Radar> {
-  final storage = const FlutterSecureStorage(
-    mOptions: MacOsOptions(
-      usesDataProtectionKeychain: false,
-      accountName: "pk.jobradar.jobradar",
-    ),
-  );
+  final storage = const FlutterSecureStorage();
   SupabaseClient? client;
   String url = '', key = '', error = '';
   bool busy = true;

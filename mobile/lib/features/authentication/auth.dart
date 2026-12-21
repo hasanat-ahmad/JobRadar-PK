@@ -3,12 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 class Vault extends LocalStorage {
-  final storage = const FlutterSecureStorage(
-    mOptions: MacOsOptions(
-      usesDataProtectionKeychain: false,
-      accountName: "pk.jobradar.jobradar",
-    ),
-  );
+  final storage = const FlutterSecureStorage();
   @override
   Future<void> initialize() async {}
   @override

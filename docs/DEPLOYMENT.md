@@ -47,8 +47,8 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 
 Use apksigner from Android SDK build-tools and adb from platform-tools. Alternatively transfer privately, verify SHA-256, temporarily grant installation permission to the chosen file manager and revoke it after installation. No store required. Never publish an unsigned build. The package is pk.jobradar.jobradar.
 
-## Apple Silicon and iOS
-Install Xcode, complete its initial setup, run flutter doctor, then flutter build macos --release in mobile. Open build/macos/Build/Products/Release/jobradar.app locally. It uses the standard login Keychain with account namespace pk.jobradar.jobradar. The private build is locally signed and not notarized. For iOS use the generated Runner workspace and a personal development team, unique bundle ID and matching Keychain capabilities. Personal provisioning can expire and require rebuilding. iOS signing and push have not been verified. No store distribution or paid membership assumed.
+## iOS
+The Flutter client targets Android and iOS only. Use Xcode on a Mac to open mobile/ios/Runner.xcworkspace and select an iPhone or iPad destination. Mac Catalyst, iOS apps on Mac and headset compatibility are disabled. For iOS use the generated Runner workspace and a personal development team, unique bundle ID and matching Keychain capabilities. Personal provisioning can expire and require rebuilding. iOS signing and push have not been verified. No store distribution or paid membership assumed.
 
 ## Scheduled operation
 The app works with manual sync. For a local schedule run scripts/run.sh sync every two hours on a trusted machine and discover and expire daily through your scheduler. Supply the collection login, current dashboard value and trusted CA to each job through a secure environment. Do not put secrets in a crontab. One example on macOS is a private launchd user agent using an absolute path to an operator-owned wrapper that exports values from a password manager and invokes scripts/run.sh. Use StartInterval 7200 for sync and 86400 for daily maintenance. Sleep and power-off interrupt execution.

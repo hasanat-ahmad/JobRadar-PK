@@ -42,7 +42,7 @@ def deliver(db, client, url, access):
     rows = db.execute("""select e.id,e.user_id,e.job_id,d.token,e.attempt_count from notification_events e
  join jobs j on j.id=e.job_id join radar.members m on m.user_id=e.user_id
  join user_preferences p on p.user_id=e.user_id
- join lateral (select token from device_tokens where user_id=e.user_id order by last_seen_at desc limit 1) d on true
+ join lateral (select token from device_tokens where user_id=e.user_id and platform in ('android','ios') order by last_seen_at desc limit 1) d on true
  where p.notification_enabled and j.status='ACTIVE' and (j.expires_at is null or j.expires_at>now())
  and e.delivery_status='PENDING' and e.due_at<=now() and attempt_count<3
  and e.created_at>now()-interval '2 days' order by e.created_at limit 20""").fetchall()
