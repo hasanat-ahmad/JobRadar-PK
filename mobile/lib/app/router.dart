@@ -11,11 +11,11 @@ import '../features/notifications/push.dart';
 
 const names = ['Home', 'Discover', 'Saved', 'Applications', 'Settings'];
 const icons = [
-  Icons.radar,
+  Icons.home_outlined,
   Icons.search,
   Icons.bookmark_outline,
   Icons.work_outline,
-  Icons.settings_outlined,
+  Icons.tune,
 ];
 
 class Workspace extends StatefulWidget {
@@ -60,24 +60,39 @@ class _Workspace extends State<Workspace> {
         GoRoute(
           path: '/$i',
           builder: (context, s) => Scaffold(
-            appBar: AppBar(title: Text(i == 0 ? 'JobRadar PK' : names[i])),
-            body: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: i == 4
-                    ? Settings(widget.store, push, widget.theme)
-                    : Listings(widget.store, i, key: ValueKey(i)),
+            appBar: i == 0 ? null : AppBar(title: Text(names[i])),
+            body: SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: i == 4
+                      ? Settings(widget.store, push, widget.theme)
+                      : Listings(widget.store, i, key: ValueKey(i)),
+                ),
               ),
             ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: i,
-              labelBehavior:
-                  NavigationDestinationLabelBehavior.onlyShowSelected,
-              onDestinationSelected: (n) => context.go('/$n'),
-              destinations: [
-                for (int k = 0; k < 5; k++)
-                  NavigationDestination(icon: Icon(icons[k]), label: names[k]),
-              ],
+            bottomNavigationBar: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: Theme.of(context).dividerColor),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: NavigationBar(
+                  selectedIndex: i,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  onDestinationSelected: (n) => context.go('/$n'),
+                  destinations: [
+                    for (int k = 0; k < 5; k++)
+                      NavigationDestination(
+                        icon: Icon(icons[k]),
+                        label: names[k],
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
