@@ -110,7 +110,7 @@ def test_formats():
         (ATS, '{"jobs":[{"title":"Flutter","absolute_url":"https://x.com/job"}]}'),
         (
             Feed,
-            "<rss><item><title>Flutter</title><link>https://x.com/job</link></item></rss>",
+            "<rss><channel><item><title>Flutter</title><link>https://x.com/job</link></item></channel></rss>",
         ),
     ]:
         a = cls(c, Network())

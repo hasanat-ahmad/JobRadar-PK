@@ -1,6 +1,7 @@
 import hashlib
 import json
 from abc import ABC, abstractmethod
+from xml.etree.ElementTree import Element, tostring
 
 from .security import Network, host
 
@@ -14,12 +15,19 @@ class BaseJobSource(ABC):
         self.invalid = 0
         self.quarantine: list[dict[str, str]] = []
 
+    # HTML cannot prove an empty job list without a source-specific marker.
+    allows_empty = False
+
     def reject(self, raw, stage):
         self.invalid += 1
         if len(self.quarantine) >= 10:
             return
         # Only a fingerprint and the failed stage may cross into diagnostics.
-        encoded = json.dumps(raw, sort_keys=True, ensure_ascii=True).encode()
+        encoded = (
+            tostring(raw, encoding="utf-8")
+            if isinstance(raw, Element)
+            else json.dumps(raw, sort_keys=True, ensure_ascii=True).encode()
+        )
         self.quarantine.append(
             {"stage": stage, "fingerprint": hashlib.sha256(encoded).hexdigest()}
         )
@@ -33,7 +41,7 @@ class BaseJobSource(ABC):
         if body is None:
             return None
         jobs = self.parse(body)
-        if not isinstance(jobs, list) or not jobs:
+        if not isinstance(jobs, list) or (not jobs and not self.allows_empty):
             raise ValueError("PARSING_ERROR")
         result = []
         for raw in jobs[:100]:
@@ -41,7 +49,7 @@ class BaseJobSource(ABC):
                 result.append(self.normalize(raw))
             except (ValueError, KeyError, TypeError, AttributeError):
                 self.reject(raw, "normalize")
-        if not result:
+        if jobs and not result:
             raise ValueError("PARSING_ERROR")
         return result
 
@@ -51,12 +59,15 @@ class BaseJobSource(ABC):
     def normalize(self, raw_job): ...
     async def health_check(self):
         try:
-            return bool(await self.fetch_jobs())
+            await self.fetch_jobs()
+            return True
         except Exception:
             return False
 
 
 class Board(BaseJobSource):
+    allows_empty = True
+
     def parse(self, body):
         return json.loads(body)["jobs"]
 
@@ -84,6 +95,8 @@ class Board(BaseJobSource):
 
 
 class ATS(BaseJobSource):
+    allows_empty = True
+
     def parse(self, body):
         d = json.loads(body)
         if isinstance(d, list):
@@ -129,12 +142,18 @@ class Company(BaseJobSource):
         soup = BeautifulSoup(body, "lxml")
         rows: list[dict] = []
         for tag in soup.select('script[type="application/ld+json"]'):
-            d = json.loads(tag.get_text())
-            rows.extend(
-                x
-                for x in (d if isinstance(d, list) else d.get("@graph", [d]))
-                if x.get("@type") == "JobPosting"
-            )
+            try:
+                d = json.loads(tag.get_text())
+                nodes = d if isinstance(d, list) else d.get("@graph", [d])
+                if not isinstance(nodes, list):
+                    raise ValueError("Invalid JSON-LD graph")
+                for node in nodes:
+                    if not isinstance(node, dict):
+                        self.reject(node, "normalize")
+                    elif node.get("@type") == "JobPosting":
+                        rows.append(node)
+            except (ValueError, TypeError, AttributeError):
+                self.reject(tag.get_text(), "normalize")
         if not rows and "selector" in self.cfg:
             for a in soup.select(self.cfg["selector"]):
                 rows.append({"title": a.get_text(), "url": a["href"]})
@@ -158,15 +177,25 @@ class Company(BaseJobSource):
 
 
 class Feed(BaseJobSource):
+    allows_empty = True
+
     def parse(self, body):
         from defusedxml import ElementTree
 
         root = ElementTree.fromstring(body, forbid_dtd=True)
+        if root.tag.rsplit("}", 1)[-1] not in ("rss", "feed"):
+            raise ValueError("PARSING_ERROR")
+        if root.tag == "rss" and root.find("channel") is None:
+            raise ValueError("PARSING_ERROR")
         return root.findall(".//item") + root.findall(".//{*}entry")
 
     def normalize(self, r):
         link = r.find("{*}link")
+        if link is None:
+            raise ValueError("Missing link")
         url = link.get("href") or link.text
+        if not url:
+            raise ValueError("Missing URL")
         return dict(
             title=r.findtext("{*}title"),
             company=self.cfg["company"],
@@ -200,6 +229,8 @@ ADAPTERS: dict[str, type[BaseJobSource]] = {
 
 
 class RemoteOK(BaseJobSource):
+    allows_empty = True
+
     def parse(self, body):
         rows = json.loads(body)
         if not rows[0].get("legal"):
@@ -227,6 +258,8 @@ class RemoteOK(BaseJobSource):
 
 
 class Arbeitnow(BaseJobSource):
+    allows_empty = True
+
     def parse(self, body):
         return json.loads(body)["data"]
 

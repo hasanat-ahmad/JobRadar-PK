@@ -127,8 +127,7 @@ def test_fetch_isolation(monkeypatch, capsys):
         ("<urlset><url><loc>https://x.com</loc></url></urlset>", {}),
     ]
     src = Board(config("sources")[0], Network())
-    with pytest.raises(ValueError):
-        asyncio.run(src.fetch_jobs())
+    assert asyncio.run(src.fetch_jobs()) == []
     assert asyncio.run(src.fetch_jobs()) is None
     assert asyncio.run(Sitemap("https://x.com", Network()).candidates()) == [
         "https://x.com"
