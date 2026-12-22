@@ -1,0 +1,24 @@
+// Report the resolved release graph, including transitive native dependencies.
+// This file is input to OSV, not a replacement for Gradle dependency locking.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.findProject(':app')
+    if (app == null) return
+    app.tasks.register('reportReleaseDependencies') {
+        doLast {
+            def graph = app.configurations.getByName('releaseRuntimeClasspath').incoming.resolutionResult
+            def missing = graph.allDependencies.findAll { it instanceof UnresolvedDependencyResult }
+            if (!missing.empty) {
+                throw new GradleException("Incomplete Android dependency graph: ${missing.size()} unresolved entries")
+            }
+            def modules = graph.allComponents.collect { it.id }
+                .findAll { it instanceof ModuleComponentIdentifier }
+                .collect { "${it.group}:${it.module}:${it.version}=releaseRuntimeClasspath".toString() }
+                .unique().sort()
+            if (modules.empty) throw new GradleException('No Android modules resolved')
+            def output = new File(app.rootDir, '../build/security/gradle.lockfile')
+            output.parentFile.mkdirs()
+            output.text = modules.join('\n') + '\n'
+            println("Recorded ${modules.size()} resolved Android modules")
+        }
+    }
+}

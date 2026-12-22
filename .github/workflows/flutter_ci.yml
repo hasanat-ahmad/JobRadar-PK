@@ -24,3 +24,5 @@ jobs:
             test ! -e "mobile/$target"
           done
       - run: cd mobile && flutter pub get --enforce-lockfile && dart format --set-exit-if-changed lib test && flutter analyze && flutter test && flutter build apk --debug
+      - run: cd mobile && flutter build ios --release --no-codesign --no-pub
+      - run: scripts/native-scan.sh

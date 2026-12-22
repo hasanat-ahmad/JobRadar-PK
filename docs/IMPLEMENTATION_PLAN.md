@@ -48,3 +48,11 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] The hosted database accepted all four migrations. All 11 public tables use RLS. A live run inserted 26 listings from four successful endpoints. Pagination returned 20 and 6 records. The signed Android APK launched to sign-in on the emulator.
 - [x] The private scheduler completed sync and discovery. FCM accepted a validation-only request using a short-lived sender token. Service account key creation was blocked by Google policy and remains disabled.
 - [ ] Device token persistence and real notification display require an opted-in device.
+
+## 1.0.1 · 2026-12-22
+- [x] Corrected internship classification for words such as internal and international.
+- [x] Deployed bounded connection retries and scheduler failure reporting. The installed collector completed three due feeds with zero failures.
+- [x] Applied migration 005 and verified authenticated access to collection intervals, restricted fields and 27 listings. Dashboard health now follows each feed's schedule.
+- [x] Passed 72 Python and database tests, SQL role checks and 10 Flutter tests. Scanned the Android and iOS dependencies.
+- [x] Verified the signed Android release through emulator sign-in screen launch and compiled the unsigned iOS release.
+- [ ] Verify signed iOS launch on hardware and monitor the collector over longer periods.

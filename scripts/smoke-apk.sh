@@ -15,10 +15,10 @@ done
 "$adb" -s emulator-5682 shell am start -W pk.jobradar.jobradar/.MainActivity
 for i in {1..6}; do
  sleep 5
- "$adb" -s emulator-5682 shell input keyevent KEYCODE_WAKEUP
- "$adb" -s emulator-5682 shell wm dismiss-keyguard
- "$adb" -s emulator-5682 shell uiautomator dump /data/local/tmp/radar.xml
- "$adb" -s emulator-5682 shell cat /data/local/tmp/radar.xml > "$dir/ui.xml"
+ "$adb" -s emulator-5682 shell input keyevent KEYCODE_WAKEUP || continue
+ "$adb" -s emulator-5682 shell wm dismiss-keyguard || continue
+ "$adb" -s emulator-5682 shell uiautomator dump /data/local/tmp/radar.xml || continue
+ "$adb" -s emulator-5682 shell cat /data/local/tmp/radar.xml > "$dir/ui.xml" || continue
  if grep -q 'Project URL' "$dir/ui.xml" && grep -q 'Publishable key' "$dir/ui.xml"; then
    test "${EXPECT_CONNECTED:-0}" != 1 || exit 1
    echo 'Verified setup screen and both configuration fields'
