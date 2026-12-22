@@ -1,3 +1,4 @@
+import hashlib
 import json
 from abc import ABC, abstractmethod
 
@@ -11,6 +12,17 @@ class BaseJobSource(ABC):
         self.allowed = {host(cfg["url"]), *cfg.get("apply_hosts", [])}
         self.validators: dict = {}
         self.invalid = 0
+        self.quarantine: list[dict[str, str]] = []
+
+    def reject(self, raw, stage):
+        self.invalid += 1
+        if len(self.quarantine) >= 10:
+            return
+        # Only a fingerprint and the failed stage may cross into diagnostics.
+        encoded = json.dumps(raw, sort_keys=True, ensure_ascii=True).encode()
+        self.quarantine.append(
+            {"stage": stage, "fingerprint": hashlib.sha256(encoded).hexdigest()}
+        )
 
     async def fetch_jobs(self, headers=None):
         if self.cfg.get("approved") is not True:
@@ -28,7 +40,7 @@ class BaseJobSource(ABC):
             try:
                 result.append(self.normalize(raw))
             except (ValueError, KeyError, TypeError, AttributeError):
-                self.invalid += 1
+                self.reject(raw, "normalize")
         if not result:
             raise ValueError("PARSING_ERROR")
         return result

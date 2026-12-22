@@ -157,3 +157,27 @@ def test_notification(status, result):
             send(client, "https://example.org", "test", {"token": "test", "job_id": 1})
             == result
         )
+
+
+def test_quarantine_keeps_only_bounded_fingerprints(monkeypatch, capsys):
+    from jobradar.database import diagnostic
+
+    body = json.dumps({"jobs": [{"title": "private detail"}] * 12})
+    monkeypatch.setattr(cli, "config", lambda _: config("sources")[:1])
+    monkeypatch.setattr(Network, "get", AsyncMock(return_value=(body, {})))
+    asyncio.run(cli.collect())
+    result = json.loads(capsys.readouterr().out)
+    assert result["error"] == "PARSING_ERROR" and result["invalid"] == 12
+    assert len(result["quarantine"]) == 10
+    result["quarantine"][0]["raw"] = "private detail"
+    record = diagnostic(result)
+    assert "private detail" not in record
+    assert len(json.loads(record)["quarantine"][0]["fingerprint"]) == 64
+
+
+def test_sources_fit_retry_budget():
+    from jobradar.config import LIMIT
+
+    sources = [s for s in config("sources") if s.get("approved")]
+    assert len(sources) * LIMIT["per_source"] <= LIMIT["requests"]
+    assert len(set(s["url"] for s in sources)) == len(sources)

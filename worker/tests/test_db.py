@@ -162,3 +162,31 @@ def test_snapshot_and_outage():
             assert submit({"jobs": [], "total": 1}) == status
         assert submit({"jobs": [raw], "total": 1}) == "ACTIVE"
         db.execute("reset role")
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_timeout_keeps_completed_sources(monkeypatch):
+    import json
+    import subprocess
+
+    from jobradar.database import sync
+
+    source = config("sources")[0]["name"]
+    output = json.dumps(dict(name=source, jobs=[], unchanged=True, total=0))
+
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(
+            "fetch", 125, output=(output + '\n{"unfinished":').encode()
+        )
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with psycopg.connect(row_factory=dict_row, autocommit=True) as db:
+        db.execute("set role radar_ingest")
+        db.execute("update sources set last_attempt_at=null where enabled")
+        sync(db)
+        result = db.execute(
+            "select sources_succeeded,sources_failed,status from scrape_runs order by started_at desc limit 1"
+        ).fetchone()
+        assert result["status"] == "DEGRADED"
+        assert result["sources_succeeded"] == 1
+        assert result["sources_failed"] == len(config("sources")) - 1

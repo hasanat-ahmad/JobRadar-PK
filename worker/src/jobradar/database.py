@@ -154,6 +154,28 @@ def expire(db):
     db.execute("delete from radar.pending where created_at<now()-interval '60 days'")
 
 
+def diagnostic(data):
+    error = data.get("error")
+    if not data.get("invalid"):
+        return error
+    entries = []
+    for item in data.get("quarantine", [])[:10]:
+        digest = item.get("fingerprint", "")
+        if (
+            item.get("stage") in ("normalize", "validate")
+            and len(digest) == 64
+            and all(c in "0123456789abcdef" for c in digest)
+        ):
+            entries.append({"stage": item["stage"], "fingerprint": digest})
+    return json.dumps(
+        {
+            "error": error or "VALIDATION_ERROR",
+            "invalid": int(data["invalid"]),
+            "quarantine": entries,
+        }
+    )
+
+
 def record(db, run, cfg, sid, data, duration):
     err = data.get("error")
     counts = [0, 0, 0]
@@ -216,7 +238,7 @@ def record(db, run, cfg, sid, data, duration):
             "FAILED" if err else "OK",
             duration,
             sum(counts[1:]),
-            err or ("VALIDATION_ERROR" if data.get("invalid") else None),
+            diagnostic(data),
         ),
     )
     db.execute(
@@ -290,14 +312,27 @@ def sync(db):
                 input=json.dumps(headers),
                 capture_output=True,
                 text=True,
-                timeout=100,
+                timeout=125,
                 check=True,
             )
-            for line in p.stdout.splitlines():
-                d = json.loads(line)
-                results[d["name"]] = d
+            output = p.stdout
+        except subprocess.TimeoutExpired as timeout:
+            # Only consume complete newline-delimited responses from the child.
+            output = (
+                (timeout.stdout or b"")
+                .decode("utf8", errors="replace")
+                .rpartition("\n")[0]
+            )
         except (subprocess.SubprocessError, ValueError, KeyError):
+            output = ""
             print("SOURCE_UNAVAILABLE")
+        for line in output.splitlines():
+            try:
+                d = json.loads(line)
+                if isinstance(d, dict) and d.get("name") in plan:
+                    results[d["name"]] = d
+            except (ValueError, TypeError):
+                continue
         for name, (c, r) in plan.items():
             try:
                 with db.transaction():

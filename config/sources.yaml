@@ -2,3 +2,5 @@
 - {name: Himalayas Mobile, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=mobile', interval: 120, approved: true}
 - {name: Remote OK, kind: remoteok, url: 'https://remoteok.com/api', interval: 360, approved: true}
 - {name: Arbeitnow, kind: arbeitnow, url: 'https://www.arbeitnow.com/api/job-board-api', interval: 1440, approved: true}
+- {name: Himalayas Android, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=android', interval: 360, approved: true}
+- {name: Himalayas Flutter, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=flutter', interval: 360, approved: true}

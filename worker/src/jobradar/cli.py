@@ -35,19 +35,23 @@ async def collect():
         if not cfg.get("approved") or (plan is not None and cfg["name"] not in plan):
             continue
         data = {"name": cfg["name"], "jobs": []}
+        adapter = None
         try:
             adapter = ADAPTERS[cfg["kind"]](cfg, net)
             rows = await asyncio.wait_for(
                 adapter.fetch_jobs((plan or {}).get(cfg["name"])), 30
             )
             data["unchanged"] = rows is None
+            before = adapter.invalid
             for raw in rows or []:
                 try:
                     job = process(raw, adapter.allowed, cfg.get("verified_pk", False))
                     if job:
                         data["jobs"].append(raw)
-                except ValueError:
-                    adapter.invalid += 1
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    adapter.reject(raw, "validate")
+            if rows and adapter.invalid - before == len(rows):
+                data["error"] = "VALIDATION_ERROR"
             data.update(
                 invalid=adapter.invalid,
                 total=len(rows or []),
@@ -55,7 +59,9 @@ async def collect():
             )
         except Exception as e:
             data.update(error=code(e))
-        print(json.dumps(data))
+        if adapter and adapter.invalid:
+            data.update(invalid=adapter.invalid, quarantine=adapter.quarantine)
+        print(json.dumps(data), flush=True)
 
 
 if __name__ == "__main__":
