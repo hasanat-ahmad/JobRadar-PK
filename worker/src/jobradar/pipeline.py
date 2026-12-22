@@ -59,7 +59,9 @@ def classify(title, description):
     found = [matches(g, title) for g in ("mobile", "ai")]
     confidence = 0.94
     if not any(found) and re.search(
-        r"engineer|developer|scientist|intern|trainee", title, re.IGNORECASE
+        r"\b(?:engineers?|developers?|scientists?|interns?|internships?|trainees?)\b",
+        title,
+        re.IGNORECASE,
     ):
         found = [
             m if len(m := matches(g, description[:1500])) >= 2 else []
@@ -80,6 +82,26 @@ def classify(title, description):
         a + b,
         confidence if a or b else 0.0,
     )
+
+
+LEVEL_RULES = (
+    (
+        r"\b(?:interns?|internships?|trainees?|apprentices?|apprenticeships?)\b",
+        "Internship",
+    ),
+    (r"\b(?:senior|sr|lead|principal|staff)\b", "Senior"),
+    (r"\b(?:junior|jr|entry[ -]level|freshers?|graduates?|new grad)\b", "Junior"),
+    (r"\bmid(?:dle)?(?:[ -]level)?\b", "Mid"),
+)
+
+
+def experience(title: str, supplied: str | None, employment: str | None) -> str | None:
+    """Use explicit title evidence before board metadata. Avoid substring matches."""
+    for text in (title, employment or "", supplied or ""):
+        for pattern, level in LEVEL_RULES:
+            if re.search(pattern, text, re.IGNORECASE):
+                return level
+    return supplied
 
 
 def process(raw, allowed, verified=False):
@@ -123,19 +145,7 @@ def process(raw, allowed, verified=False):
     if score < 0.7:
         return None
     text = j.title + " " + desc
-    level = next(
-        (
-            v
-            for p, v in [
-                ("intern|trainee|apprentice", "Internship"),
-                ("junior|entry.level|fresh|graduate", "Junior"),
-                ("senior|lead|principal|staff|sr\\.", "Senior"),
-                ("mid.level", "Mid"),
-            ]
-            if re.search(p, j.title + " " + (j.experience_level or ""), re.IGNORECASE)
-        ),
-        j.experience_level,
-    )
+    level = experience(j.title, j.experience_level, j.employment_type)
     years = re.search(
         r"\b(\d{1,2})(?:\s*(?:-|to)\s*(\d{1,2}))?\+? years? (?:of )?experience",
         text,

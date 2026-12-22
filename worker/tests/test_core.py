@@ -175,3 +175,36 @@ def test_rate_and_validation():
     with pytest.raises(ValueError):
         process(dict(raw, salary_min=500, salary_max=1), {"x.com"})
     assert process(dict(raw, title="Sales"), {"x.com"}) is None
+
+
+@pytest.mark.parametrize(
+    "title,level,employment,expected,priority",
+    [
+        ("International Flutter Developer", None, None, None, 2),
+        ("Android Engineer, Internal Tools", "Mid-level", None, "Mid", 2),
+        ("Senior ML Engineer", "Entry-level", None, "Senior", 2),
+        ("iOS Developer", "Entry-level", "Internship", "Internship", 0),
+        ("Jr. Kotlin Developer", None, None, "Junior", 1),
+        ("Flutter Trainee", "Entry-level", None, "Internship", 0),
+        ("Data Scientist", "Senior", None, "Senior", 2),
+        ("Graduate AI Engineer", None, None, "Junior", 1),
+    ],
+)
+def test_experience_priority(title, level, employment, expected, priority):
+    job = process(
+        {
+            "title": title,
+            "company": "Fixture",
+            "location": "Pakistan",
+            "external_id": "1",
+            "apply_url": "https://example.org/apply",
+            "employment_type": employment,
+            "experience_level": level,
+        },
+        {"example.org"},
+    )
+    assert (job["experience_level"], job["priority"]) == (expected, priority)
+
+
+def test_internal_is_not_an_internship_role():
+    assert classify("Internal auditor", "Python Flutter Android")[0] == "UNCERTAIN"
