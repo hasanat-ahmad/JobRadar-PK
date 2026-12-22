@@ -4,6 +4,10 @@ An Android and iOS app for one user, with a private job feed for mobile engineer
 
 **Private deployment active.** The configured Android release opens directly to sign-in. Its public client configuration is supplied at build time. A fresh build without these values opens a connection screen. Use a dedicated Free project with migrations and an authorized account. Never enter a database password or service key in the app. The collector runs on the operator's Mac, independent of the phone.
 
+## Using Inbox
+
+Search Home by title, company or skill. Submit with the keyboard or the magnifying glass. Choose Mobile or AI/ML to narrow the results. Roles matching both appear in either category. Counts show all active jobs before search filters. Tap the sync status for the daily totals and source health. Pull down to refresh. Discover has advanced sorting, and each underlined source credit opens the provider page.
+
 ## Start here
 
 1. Read the [access review](docs/SOURCE_COMPLIANCE.md), [limits](docs/FREE_TIER_AUDIT.md) and [release gates](docs/SECURITY.md).

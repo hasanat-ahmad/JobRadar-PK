@@ -1,3 +1,6 @@
+# 1.1.0 · 2026-12-22
+Inbox brings search, category filters and bookmarks to Home. The sync status opens the detailed overview. Sign-in has a password visibility control. The light and dark themes share the same typography and navigation.
+
 # 1.0.1 · 2026-12-22
 The dashboard shows each feed's schedule and distinguishes late feeds from failed attempts. Job ranking recognizes internship terms more accurately. The worker retries transient connection failures and records the stage of a failed run. Mobile checks now include unsigned iOS compilation and native dependency scans.
 

@@ -56,3 +56,9 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Passed 72 Python and database tests, SQL role checks and 10 Flutter tests. Scanned the Android and iOS dependencies.
 - [x] Verified the signed Android release through emulator sign-in screen launch and compiled the unsigned iOS release.
 - [ ] Verify signed iOS launch on hardware and monitor the collector over longer periods.
+
+## 1.1.0 · Inbox
+- [x] Applied the selected Inbox design to sign-in, navigation, search and listing rows. Kept linked attribution, source monitoring and full details accessible.
+- [x] Matched Home category filters to the active totals, including dual-category jobs. Verified search retention, category switching, clearing filters and overview access.
+- [x] Passed Flutter analysis, 14 Flutter tests and 72 Python and PostgreSQL tests. Tested the light and dark layouts at 440 and 360 logical pixels respectively.
+- [x] Confirmed live Home on iPhone 17 Pro Max simulator after session restoration. Verified the signed Android APK and launched to sign-in on a temporary Pixel 7 Pro emulator.
