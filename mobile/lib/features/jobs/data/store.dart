@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/jobs.dart';
+import '../domain/source_health.dart';
 
 class Store implements Jobs {
   final SupabaseClient client;
@@ -83,7 +84,7 @@ class Store implements Jobs {
   Future<List<RowData>> sources() => client
       .from('sources')
       .select(
-        'name,enabled,source_type,compliance_status,last_attempt_at,last_success_at,consecutive_failures,job_count',
+        'name,enabled,source_type,collection_interval,compliance_status,last_attempt_at,last_success_at,consecutive_failures,job_count',
       )
       .order('enabled', ascending: false)
       .order('name');
@@ -91,13 +92,14 @@ class Store implements Jobs {
     final metrics = await client.from('overview').select().single();
     final all = await sources();
     final enabled = all.where((r) => r['enabled'] == true);
+    final now = DateTime.now();
     final times =
         enabled.map((r) => r['last_success_at']).whereType<String>().toList()
           ..sort();
     return {
       ...metrics,
       'monitored': enabled.length,
-      'attention': enabled.where(stale).length,
+      'attention': enabled.where((r) => r.healthAt(now).needsAttention).length,
       'sync': times.lastOrNull,
     };
   }
@@ -110,11 +112,4 @@ class Store implements Jobs {
       'user_id': client.auth.currentUser!.id,
     });
   }
-}
-
-bool stale(RowData r) {
-  final t = DateTime.tryParse('${r['last_success_at']}');
-  return t == null ||
-      DateTime.now().difference(t) > const Duration(hours: 6) ||
-      r['consecutive_failures'] > 0;
 }

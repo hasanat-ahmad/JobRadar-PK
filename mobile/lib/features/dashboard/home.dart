@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets.dart';
 import '../jobs/data/store.dart';
 import '../jobs/domain/jobs.dart';
+import '../jobs/domain/source_health.dart';
 
 class Summary extends StatelessWidget {
   final Store store;
@@ -83,26 +84,34 @@ class Sources extends StatelessWidget {
     appBar: AppBar(title: const Text('Source health')),
     body: Fetch(
       store.sources,
-      (rows) => ListView(
-        children: [
-          for (final r in rows)
-            ListTile(
-              leading: Icon(
-                !r['enabled']
-                    ? Icons.pause_circle_outline
-                    : stale(r)
-                    ? Icons.warning_amber
-                    : Icons.check_circle_outline,
-              ),
-              title: Text('${r["name"]} · ${r["source_type"]}'),
-              subtitle: Text(
-                !r['enabled']
-                    ? r['compliance_status']
-                    : '${r["job_count"]} matches · ${r["consecutive_failures"]} failures\nAttempt  ${stamp(r["last_attempt_at"])}\nSuccess  ${stamp(r["last_success_at"])}',
-              ),
-            ),
-        ],
-      ),
+      (rows) => ListView(children: [for (final row in rows) SourceTile(row)]),
     ),
   );
+}
+
+class SourceTile extends StatelessWidget {
+  const SourceTile(this.row, {super.key});
+  final RowData row;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = row.healthAt(DateTime.now());
+    return ListTile(
+      leading: Icon(switch (status) {
+        SourceHealth.pending => Icons.pause_circle_outline,
+        SourceHealth.waiting => Icons.schedule,
+        SourceHealth.healthy => Icons.check_circle_outline,
+        SourceHealth.failed || SourceHealth.overdue => Icons.warning_amber,
+      }),
+      title: Text('${row["name"]} · ${row["source_type"]}'),
+      subtitle: Text(
+        status == SourceHealth.pending
+            ? 'Disabled · ${row["compliance_status"]}'
+            : '${status.label} · ${row.cadence}\n'
+                  '${row["job_count"]} matches · ${row["consecutive_failures"]} failures\n'
+                  'Attempt  ${stamp(row["last_attempt_at"])}\n'
+                  'Success  ${stamp(row["last_success_at"])}',
+      ),
+    );
+  }
 }

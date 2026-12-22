@@ -1,5 +1,5 @@
 # Private deployment guide
-The existing personal deployment already has migrations 001–004, restricted signup, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
+The existing personal deployment already has migrations 001–005, restricted signup, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
 
 ## Current private installation
 Open the configured APK, sign in with the separate JobRadar login, and select Settings to opt in to new job alerts. Grant Android notification permission and save preferences. Only new matching listings are eligible. The default build without private client defines still has push disabled.

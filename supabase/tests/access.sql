@@ -29,3 +29,24 @@ begin
  delete from device_tokens where token=repeat('i',32);
 end $$;
 reset role;
+
+set role authenticated;
+do $$
+begin
+ perform collection_interval from public.sources;
+ begin
+  perform base_url from public.sources;
+  raise exception 'endpoint configuration exposed';
+ exception when insufficient_privilege then null;
+ end;
+end $$;
+reset role;
+set role anon;
+do $$begin
+ begin
+  perform collection_interval from public.sources;
+  raise exception 'anonymous access to schedule';
+ exception when insufficient_privilege then null;
+ end;
+end $$;
+reset role;

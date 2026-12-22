@@ -1,5 +1,5 @@
 # Database
-Apply migrations once in numerical order. 001 creates tables, roles and policies, 002 adds client projections, 003 limits expired data and 004 restricts new device registrations to Android and iOS. Existing desktop tokens are ignored until retention cleanup. Supabase supplies auth.users and auth.uid(). The local equivalents in supabase/tests/auth.sql are strictly test fixtures. The seed contains no invented jobs.
+Apply migrations once in numerical order. 001 creates tables, roles and policies, 002 adds client projections, 003 limits expired data and 004 restricts new device registrations to Android and iOS. Migration 005 grants authenticated clients read access to collection_interval in minutes under existing row policies. Source URLs remain restricted. Existing desktop tokens are ignored until retention cleanup. Supabase supplies auth.users and auth.uid(). The local equivalents in supabase/tests/auth.sql are strictly test fixtures. The seed contains no invented jobs.
 
 ```mermaid
 erDiagram
