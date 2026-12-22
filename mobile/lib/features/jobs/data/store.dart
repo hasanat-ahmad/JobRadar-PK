@@ -117,6 +117,19 @@ class Store implements Jobs {
     };
   }
 
+  Future<bool> isOwner() => client.rpc<bool>('is_feed_owner');
+  Future<List<RowData>> pendingAccounts() =>
+      client.rpc<List<RowData>>('pending_accounts');
+  Future<bool> approve(String id, String email) => client.rpc<bool>(
+    'approve_account',
+    params: {'account_id': id, 'verified_email': email},
+  );
+  Future<void> changePassword(String current, String next) async {
+    await client.auth.updateUser(
+      UserAttributes(currentPassword: current, password: next),
+    );
+  }
+
   Future<RowData> preferences() async =>
       await client.from('user_preferences').select().maybeSingle() ?? {};
   Future<void> update(RowData values) async {

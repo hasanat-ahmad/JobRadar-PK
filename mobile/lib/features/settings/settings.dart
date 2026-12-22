@@ -1,3 +1,4 @@
+import 'accounts.dart';
 import '../insights/insights.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,7 @@ class Settings extends StatefulWidget {
 }
 
 class _Settings extends State<Settings> {
+  late Future<bool> owner = widget.store.isOwner();
   final RowData values = {};
   bool saving = false;
   Future<void> save() async {
@@ -101,6 +103,40 @@ class _Settings extends State<Settings> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/sources'),
         ),
+        FutureBuilder<bool>(
+          future: owner,
+          builder: (context, state) {
+            if (state.hasError) {
+              return TextButton(
+                onPressed: () => setState(() => owner = widget.store.isOwner()),
+                child: const Text('Check account access again'),
+              );
+            }
+            if (state.data != true) return const SizedBox.shrink();
+            return ListTile(
+              title: const Text('Access requests'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => Approvals(widget.store)),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          title: const Text('Change password'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            final ok = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(builder: (_) => ChangePassword(widget.store)),
+            );
+            if (context.mounted && ok == true) {
+              message(context, 'Password updated');
+            }
+          },
+        ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           decoration: const InputDecoration(labelText: 'Appearance'),
           initialValue: r['theme'] ?? 'system',
