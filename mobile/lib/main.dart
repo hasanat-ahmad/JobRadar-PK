@@ -1,3 +1,5 @@
+import 'app/theme.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,16 +69,6 @@ class _Radar extends State<Radar> {
     }
   }
 
-  ThemeData design(Brightness b) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xff006b60),
-      brightness: b,
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
-    ),
-    useMaterial3: true,
-  );
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -95,12 +87,8 @@ class _Radar extends State<Radar> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.radar, size: 58),
+                      const Brand(),
                       const SizedBox(height: 24),
-                      Text(
-                        'JobRadar PK',
-                        style: Theme.of(context).textTheme.headlineLarge,
-                      ),
                       const Text(
                         'Connect your own Supabase project. Only use values from your dashboard.',
                       ),
