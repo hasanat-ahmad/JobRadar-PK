@@ -58,3 +58,23 @@ def test_keyless_token_only_reaches_push_stdin(tmp_path, monkeypatch):
         execute.return_value.stdout = b""
         with pytest.raises(ValueError):
             scheduled.sender_token("test-project")
+
+
+def test_failed_sync_has_a_finished_state_and_no_sensitive_output(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(scheduled, "PRIVATE", tmp_path)
+    path = tmp_path / "schedule.json"
+    monkeypatch.setattr(scheduled, "STATE", path)
+    (tmp_path / "egress-reserve-mb").write_text("1000")
+    failure = scheduled.subprocess.CalledProcessError(1, ["sensitive-command"])
+    with (
+        patch.object(scheduled, "run", side_effect=failure),
+        patch.object(scheduled.os, "umask"),
+        pytest.raises(SystemExit, match="sync failed"),
+    ):
+        scheduled.main()
+    state = json.loads(path.read_text())
+    assert state["stage"] == "sync" and state["status"] == "FAILED"
+    assert state["finished"] >= state["started"]
+    assert "sensitive" not in path.read_text()

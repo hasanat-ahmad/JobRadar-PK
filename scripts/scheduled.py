@@ -96,21 +96,39 @@ def main() -> None:
     if state.get("month") != month:
         state = {"month": month, "slots": 0}
     # Conservative reserve per invocation, separate from the dashboard reading.
-    baseline = int((PRIVATE / "egress-reserve-mb").read_text())
-    usage = baseline + (state["slots"] + 1) * 4
-    if baseline < 0 or usage >= 3000:
-        raise SystemExit("QUOTA_EXCEEDED")
-    state.update(slots=state["slots"] + 1, started=now.isoformat(), status="STARTED")
-    persist(state)
-    run("sync", usage)  # Includes deadline checks, pruning and stale detection.
-    if state.get("discovery") != today:
-        run("discover", usage)
-        state["discovery"] = today
+    state.pop("finished", None)
+    state.pop("error", None)
+    state.update(started=now.isoformat(), status="STARTED", stage="budget")
+    try:
+        baseline = int((PRIVATE / "egress-reserve-mb").read_text())
+        usage = baseline + (state["slots"] + 1) * 4
+        if baseline < 0 or usage >= 3000:
+            state.update(status="BLOCKED", error="QUOTA_EXCEEDED")
+            raise SystemExit("QUOTA_EXCEEDED")
+        state["slots"] += 1
+        stages = ["sync"]
+        if state.get("discovery") != today:
+            stages.append("discover")
+        if (PRIVATE / "keyless").is_file() or (
+            PRIVATE / "sender.private.json"
+        ).is_file():
+            stages.append("push")
+        for stage in stages:
+            state["stage"] = stage
+            persist(state)
+            run(stage, usage)
+            if stage == "discover":
+                state["discovery"] = today
+        state.update(status="COMPLETED", stage="done")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        # Do not include subprocess arguments, provider output or credentials.
+        state.update(status="FAILED", error=type(exc).__name__)
+        raise SystemExit(
+            f"JobRadar {state['stage']} failed: {state['error']}"
+        ) from None
+    finally:
+        state["finished"] = datetime.now(UTC).isoformat()
         persist(state)
-    if (PRIVATE / "keyless").is_file() or (PRIVATE / "sender.private.json").is_file():
-        run("push", usage)
-    state.update(status="COMPLETED", finished=datetime.now(UTC).isoformat())
-    persist(state)
 
 
 if __name__ == "__main__":

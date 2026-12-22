@@ -67,7 +67,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "fetch":
         asyncio.run(collect())
     else:
-        from .database import connection, expire, sync
+        from .database import connection, database_error, expire, sync
         from .discovery import expand, pending
 
         try:
@@ -75,5 +75,5 @@ if __name__ == "__main__":
                 {"sync": sync, "expire": expire, "discover": expand}[sys.argv[1]](db)
                 if sys.argv[1] == "discover":
                     pending(db, sys.stdin.read(220000).splitlines())
-        except Exception:
-            sys.exit("DATABASE_ERROR or QUOTA_EXCEEDED")
+        except Exception as error:
+            sys.exit(database_error(error))
