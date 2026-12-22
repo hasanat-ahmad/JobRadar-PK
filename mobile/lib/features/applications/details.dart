@@ -1,3 +1,6 @@
+import '../insights/insights.dart';
+import '../insights/analysis.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -69,6 +72,18 @@ class _Details extends State<Details> {
           Text(r['company']),
           Text(r['title'], style: Theme.of(context).textTheme.headlineMedium),
           Credit(r),
+          if (skillsOf(r).isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.compare_arrows),
+                label: const Text('Compare skills'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => CompareSkills(r)),
+                ),
+              ),
+            ),
           Wrap(
             spacing: 8,
             children: [

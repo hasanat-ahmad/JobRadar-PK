@@ -84,6 +84,16 @@ class Store implements Jobs {
     });
   }
 
+  Future<List<RowData>> sample() => client
+      .from('listings')
+      .select(
+        'skills,company,experience_level,work_mode,location,employment_type',
+      )
+      .eq('status', 'ACTIVE')
+      .order('discovered_at', ascending: false)
+      .order('id')
+      .limit(100);
+
   Future<List<RowData>> sources() => client
       .from('sources')
       .select(

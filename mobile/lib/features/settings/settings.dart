@@ -1,3 +1,5 @@
+import '../insights/insights.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,19 +19,40 @@ class Settings extends StatefulWidget {
 
 class _Settings extends State<Settings> {
   final RowData values = {};
+  bool saving = false;
   Future<void> save() async {
-    if (values['notification_enabled'] == true) {
-      await widget.push.enable();
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      if (values['notification_enabled'] == true) {
+        await widget.push.enable();
+      }
+      if (values['notification_enabled'] == false) {
+        await widget.push.revoke();
+      }
+      await widget.store.update(values);
+      if (!mounted) return;
+      if (values['theme'] != null) {
+        widget.theme(ThemeMode.values.byName(values['theme']));
+      }
+      message(
+        context,
+        values['notification_enabled'] == true && widget.push.current != null
+            ? 'Android registered for job alerts'
+            : 'Preferences saved',
+      );
+    } catch (_) {
+      if (mounted) {
+        message(
+          context,
+          values['notification_enabled'] == true
+              ? 'Could not enable alerts. Check Android notification permission and try again.'
+              : 'Could not save. Check your connection.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
-    if (values['notification_enabled'] == false) {
-      await widget.push.revoke();
-    }
-    await widget.store.update(values);
-    if (!mounted) return;
-    if (values['theme'] != null) {
-      widget.theme(ThemeMode.values.byName(values['theme']));
-    }
-    message(context, 'Preferences saved');
   }
 
   Future<void> logout({bool delete = false}) async {
@@ -66,6 +89,14 @@ class _Settings extends State<Settings> {
       padding: const EdgeInsets.all(18),
       children: [
         ListTile(
+          title: const Text('Job insights'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Insights(widget.store)),
+          ),
+        ),
+        ListTile(
           title: const Text('Source health'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/sources'),
@@ -85,6 +116,11 @@ class _Settings extends State<Settings> {
           StatefulBuilder(
             builder: (context, change) => SwitchListTile(
               title: const Text('Notify on this device'),
+              subtitle: Text(
+                widget.push.current != null
+                    ? 'Registered on Android'
+                    : 'Save to register or update this device.',
+              ),
               value:
                   values['notification_enabled'] ??
                   r['notification_enabled'] ??
@@ -127,8 +163,8 @@ class _Settings extends State<Settings> {
           ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => guard(context, save),
-          child: const Text('Save preferences'),
+          onPressed: saving ? null : save,
+          child: Text(saving ? 'Saving…' : 'Save preferences'),
         ),
         TextButton(
           onPressed: () => guard(context, logout),
