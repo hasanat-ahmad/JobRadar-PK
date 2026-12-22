@@ -20,6 +20,9 @@ class Store implements Jobs {
     for (final e in search.fields.entries) {
       if (!filters.containsKey(e.key)) throw const FormatException();
       query = switch (e.key) {
+        'category'
+            when inboxCategories.containsKey(e.value) && e.value.isNotEmpty =>
+          query.inFilter('category', [e.value, 'BOTH']),
         'salary_min' => query.gte(e.key, num.parse(e.value)),
         'posted_at' || 'discovered_at' => query.gte(
           e.key,

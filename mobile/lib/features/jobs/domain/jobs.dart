@@ -78,3 +78,19 @@ String? jobPath(Object? id) =>
 String stamp(Object? value) =>
     DateTime.tryParse('$value')?.toLocal().toString().substring(0, 16) ??
     'Unknown';
+
+const inboxCategories = {
+  '': 'All',
+  'MOBILE_DEVELOPMENT': 'Mobile',
+  'AI_ML': 'AI/ML',
+};
+
+String elapsedLabel(Object? time, DateTime now) {
+  final date = DateTime.tryParse('$time');
+  if (date == null) return '';
+  final age = now.difference(date);
+  if (age.inMinutes < 1) return 'now';
+  if (age.inHours < 1) return '${age.inMinutes}m';
+  if (age.inDays < 1) return '${age.inHours}h';
+  return '${age.inDays}d';
+}
