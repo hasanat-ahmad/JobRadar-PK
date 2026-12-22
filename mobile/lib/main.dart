@@ -1,3 +1,6 @@
+import 'features/authentication/access.dart';
+import 'core/config.dart';
+export 'core/config.dart' show validConfig;
 import 'app/theme.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,10 +15,6 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const Radar());
 }
-
-bool validConfig(String url, String key) =>
-    RegExp(r'^https://[a-z0-9]{20}\.supabase\.co$').hasMatch(url) &&
-    RegExp(r'^sb_publishable_[a-zA-Z0-9_-]{12,}$').hasMatch(key);
 
 class Radar extends StatefulWidget {
   const Radar({super.key});
@@ -56,6 +55,7 @@ class _Radar extends State<Radar> {
         debug: false,
         authOptions: FlutterAuthClientOptions(
           localStorage: Vault(),
+          authFlowType: AuthFlowType.pkce,
           detectSessionInUri: false,
         ),
       );
@@ -132,6 +132,27 @@ class Gate extends StatefulWidget {
 }
 
 class _Gate extends State<Gate> {
+  late final AuthLinks links;
+  @override
+  void initState() {
+    super.initState();
+    links = AuthLinks(widget.client, () {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sign-in link expired or invalid. Please try again.'),
+          ),
+        );
+      }
+    })..listen();
+  }
+
+  @override
+  void dispose() {
+    links.close();
+    super.dispose();
+  }
+
   late final auth = widget.client.auth;
   late final stream = auth.onAuthStateChange;
   late final store = Store(widget.client);
@@ -159,13 +180,13 @@ class _Gate extends State<Gate> {
             );
           }
           if (r.data != true) {
-            return Scaffold(
-              body: Center(
-                child: TextButton(
-                  onPressed: () => auth.signOut(scope: SignOutScope.local),
-                  child: const Text('Access not verified · Sign out'),
-                ),
+            return PendingAccess(
+              session.user.id,
+              r.hasError,
+              () => setState(
+                () => allowed = widget.client.rpc<bool>('authorized'),
               ),
+              () => auth.signOut(scope: SignOutScope.local),
             );
           }
           return Workspace(store, widget.theme, key: ValueKey(session.user.id));

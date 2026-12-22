@@ -1,3 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../../core/config.dart';
+import 'access.dart';
+import 'recovery.dart';
 import '../../app/theme.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -28,19 +34,89 @@ class Login extends StatefulWidget {
 
 class _Login extends State<Login> {
   String email = '', password = '', error = '';
-  bool busy = false;
+  bool busy = false, signup = false;
+  String notice = '';
+  Future<bool> googleAvailable() async {
+    const storage = FlutterSecureStorage();
+    final url = await storage.read(key: 'endpoint') ?? '';
+    final key = await storage.read(key: 'public') ?? '';
+    if (!validConfig(url, key)) return false;
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await http.getUrl(Uri.parse('$url/auth/v1/settings'));
+      req.followRedirects = false;
+      req.headers.set('apikey', key);
+      final response = await req.close().timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        throw const HttpException('Provider status unavailable');
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(const Duration(seconds: 10));
+      return jsonDecode(body)['external']['google'] == true;
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  Future<void> google() async {
+    setState(() {
+      busy = true;
+      error = '';
+      notice = '';
+    });
+    try {
+      if (!await googleAvailable()) {
+        error =
+            'Google sign-in is awaiting setup by the owner. Use email for now.';
+        return;
+      }
+      if (!mounted) return;
+      final opened = await widget.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: authCallback,
+      );
+      if (!opened) throw StateError('Browser unavailable');
+    } catch (_) {
+      error = 'Google sign-in is unavailable. Try email instead.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit() async {
     setState(() {
       busy = true;
       error = '';
+      notice = '';
     });
     try {
+      if (signup) {
+        if (!email.trim().contains('@') || password.length < 12) {
+          error = 'Enter an email and a password of at least 12 characters.';
+          return;
+        }
+        final result = await widget.client.auth.signUp(
+          email: email.trim(),
+          password: password,
+          emailRedirectTo: authCallback,
+        );
+        if (result.session == null) {
+          signup = false;
+          visible = false;
+          notice = 'Check your email for a confirmation link. Feed access requires owner approval.';
+        }
+        return;
+      }
       await widget.client.auth.signInWithPassword(
         email: email.trim(),
         password: password,
       );
     } catch (_) {
-      error = 'Sign-in failed. Check your connection and credentials.';
+      error = signup
+          ? 'Could not create an account. Check the email address or try later.'
+          : 'Sign-in failed. Check your connection and credentials.';
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -69,9 +145,7 @@ class _Login extends State<Login> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Brand(),
-                    SizedBox(
-                      height: (size.maxHeight * .185).clamp(28.0, 168.0),
-                    ),
+                    SizedBox(height: (size.maxHeight * .08).clamp(28.0, 168.0)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: AutofillGroup(
@@ -79,12 +153,14 @@ class _Login extends State<Login> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Welcome back',
+                              signup ? 'Create account' : 'Welcome back',
                               style: theme.textTheme.headlineLarge,
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Sign in to your private job feed.',
+                              signup
+                                  ? 'The owner reviews new accounts before granting access.'
+                                  : 'Sign in to your private job feed.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontSize: 17,
                               ),
@@ -101,7 +177,7 @@ class _Login extends State<Login> {
                                 autocorrect: false,
                                 onChanged: (v) => email = v,
                                 decoration: const InputDecoration(
-                                  hintText: 'you@example.com',
+                                  hintText: 'Enter your email',
                                 ),
                               ),
                             ),
@@ -114,11 +190,17 @@ class _Login extends State<Login> {
                                 obscureText: !visible,
                                 enableSuggestions: false,
                                 autocorrect: false,
-                                autofillHints: const [AutofillHints.password],
+                                autofillHints: [
+                                  signup
+                                      ? AutofillHints.newPassword
+                                      : AutofillHints.password,
+                                ],
                                 onChanged: (v) => password = v,
                                 onSubmitted: busy ? null : (_) => submit(),
                                 decoration: InputDecoration(
-                                  hintText: 'Enter password',
+                                  hintText: signup
+                                      ? 'At least 12 characters'
+                                      : 'Enter password',
                                   suffixIcon: IconButton(
                                     tooltip: visible
                                         ? 'Hide password'
@@ -135,6 +217,11 @@ class _Login extends State<Login> {
                                 ),
                               ),
                             ),
+                            if (notice.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text(notice),
+                              ),
                             if (error.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 12),
@@ -158,8 +245,65 @@ class _Login extends State<Login> {
                                 ),
                               ),
                               onPressed: busy ? null : submit,
-                              child: Text(busy ? 'Signing in…' : 'Sign in'),
+                              child: Text(
+                                busy
+                                    ? 'Please wait…'
+                                    : signup
+                                    ? 'Create account'
+                                    : 'Sign in',
+                              ),
                             ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(64, 52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: busy ? null : google,
+                              child: const Text('Continue with Google'),
+                            ),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() {
+                                      signup = !signup;
+                                      error = '';
+                                      notice = '';
+                                      visible = false;
+                                    }),
+                              child: Text(
+                                signup
+                                    ? 'Already registered? Sign in'
+                                    : 'Sign up',
+                              ),
+                            ),
+                            if (!signup)
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () async {
+                                        final ok = await Navigator.push<bool>(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                Recovery(email.trim()),
+                                          ),
+                                        );
+                                        if (context.mounted && ok == true) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Password updated. Sign in with your new password.',
+                                                  ),
+                                                ),
+                                              );
+                                        }
+                                      },
+                                child: const Text('Forgot password?'),
+                              ),
                           ],
                         ),
                       ),

@@ -50,3 +50,25 @@ do $$begin
  end;
 end $$;
 reset role;
+
+-- Signing up must grant no job access until an operator approves the UUID.
+begin;
+insert into auth.users values ('00000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+do $$begin
+ if public.authorized() or exists(select from sources) or exists(select from listings)
+    or exists(select from user_preferences) then raise exception 'Pending account access'; end if;
+ begin insert into radar.members values(auth.uid()); raise exception 'Self approval';
+ exception when insufficient_privilege then null; end;
+ begin insert into saved_jobs(job_id) values(gen_random_uuid()); raise exception 'Pending write';
+ exception when insufficient_privilege then null; end;
+end$$;
+reset role;
+insert into radar.members values ('00000000-0000-4000-8000-000000000003');
+set local role authenticated;
+do $$begin
+ if not public.authorized() then raise exception 'Approved user locked out'; end if;
+ if exists(select from user_preferences) then raise exception 'Another user preferences exposed'; end if;
+end$$;
+rollback;

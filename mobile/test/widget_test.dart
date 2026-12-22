@@ -62,10 +62,15 @@ void main() {
       expect(f.state.more, false);
     },
   );
-  testWidgets('sign in only', (t) async {
+  testWidgets('sign in and signup', (t) async {
     await t.pumpWidget(MaterialApp(home: Login(Client())));
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Sign up'), findsNothing);
+    expect(find.text('Sign up'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    await t.ensureVisible(find.text('Sign up'));
+    await t.tap(find.text('Sign up'));
+    await t.pumpAndSettle();
+    expect(find.text('Create account'), findsNWidgets(2));
   });
   testWidgets('navigation, search and save', (t) async {
     final repo = Repository();
