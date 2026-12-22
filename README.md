@@ -12,6 +12,8 @@ Search Home by title, company or skill. Submit with the keyboard or the magnifyi
 
 Use **Sign up** to register an email and password. Confirm the address, then ask the owner for [approval](docs/DEPLOYMENT.md#approvals-and-google). Existing members can sign in directly. Google requires the hosted provider to be enabled. The app has no built-in user credentials.
 
+In **Settings → Change password**, enter the current password and choose a different one of at least 12 characters. Store it in a password manager. The owner can review verified requests under **Settings → Access requests**. Confirm both the email and the account ID privately before granting access.
+
 ## Personal Android features
 
 - Open a job with detected skills and tap **Compare skills**. Paste text to see matched and missing terms. The app clears the input after comparing locally.

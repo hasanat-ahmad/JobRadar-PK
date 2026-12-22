@@ -70,3 +70,10 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Verified the signed release on a Pixel 7a, signup navigation, callback handling and disabled-provider messaging. All 99 automated tests and SQL role checks passed.
 - [ ] Enable the Google provider once Web OAuth credentials are configured. Verify consent and email delivery outside the project team with approved free mail service.
 - [ ] Test authenticated Pixel screens, real recovery and opted-in physical FCM delivery. Keep direct employers pending permission and keep scheduling on the private host until independent infrastructure is approved.
+
+## 1.4 · Owner controls and Pixel verification
+- [x] Applied migration 006 and assigned the existing verified owner without embedding any account identity in mobile code. Enabled the current-password requirement for password updates.
+- [x] Added owner-only request review, confirmation and refresh, plus a password change form. Rejected self-approval, stale requests, ineligible identities and owner escalation in isolated SQL.
+- [x] Passed 78 Python and PostgreSQL tests, SQL role assertions and 25 Flutter tests. Static analysis, dependency checks and secret scans passed.
+- [x] Verified Pixel 7a sign-in, insights, upgrade session restoration, owner access, password form, job details and local skill comparison with automatic input clearing.
+- [ ] Google provider credentials, external confirmation mail, opted-in FCM delivery, real recovery and physical iOS launch remain unverified. No password was changed or real request approved during QA.

@@ -1,5 +1,5 @@
 # Private deployment guide
-The existing personal deployment already has migrations 001–005, registration with restricted feed membership, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
+The existing personal deployment already has migrations 001–006, registration with restricted feed membership, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
 
 ## Current private installation
 Open the configured APK, sign in with the separate JobRadar login, and select Settings to opt in to new job alerts. Grant Android notification permission and save preferences. Only new matching listings are eligible. The default build without private client defines still has push disabled.
@@ -10,10 +10,11 @@ The active installation uses short-lived IAM tokens. Its dedicated service accou
 
 ## Supabase
 1. Create a dedicated Free project without payment information. Use its SQL editor to apply every file in supabase/migrations once in order. Never apply supabase/tests. Confirm public is exposed to the Data API and radar is private. Review the grants and run scripts/check.sh locally first.
-2. In [Auth configuration](https://supabase.com/docs/guides/auth/general-configuration) enable signup with email confirmation and at least 12 password characters. Disable anonymous sign-ins. Add the exact redirect `pk.jobradar.jobradar://auth/callback`. Register the owner, confirm the account and approve only the confirmed UUID. New accounts have no feed access by default.
+2. In [Auth configuration](https://supabase.com/docs/guides/auth/general-configuration) enable signup with email confirmation and at least 12 password characters. Disable anonymous sign-ins and require the current password for password changes. Add the exact redirect `pk.jobradar.jobradar://auth/callback`. Register the owner, confirm the account and approve only the confirmed UUID. New accounts have no feed access by default.
 
 ```sql
 insert into radar.members(user_id) values ('<confirmed-auth-user-uuid>');
+insert into radar.owners(user_id) values ('<confirmed-auth-user-uuid>');
 create role jobradar_collect login noinherit;
 create role jobradar_notify login noinherit;
 grant radar_ingest to jobradar_collect;
@@ -72,6 +73,6 @@ Use a trusted interactive terminal on the provisioned Mac. From the repository r
 On the phone choose **Forgot password?**, enter the owner email, the one-time code and the new password twice. Sign in again after success. Keep the new password in a password manager. The app never receives administrative credentials. The application and operator tools need no saved login file.
 
 ## Approvals and Google
-1. On the pending screen copy the account ID. Verify the person separately. In a trusted operator terminal on the provisioned Mac, run `worker/.venv/bin/python scripts/approve.py`. Check the verified email and re-enter it to grant membership. The tool requires the project CLI and ignored client configuration. No app role can insert memberships. Use **Check access** on the phone.
+1. On the pending screen copy the account ID. Verify the person separately. As the owner, open **Settings → Access requests**, match the verified email and account ID with the applicant, then select **Review request → Grant access**. For the terminal fallback on the provisioned Mac, run `worker/.venv/bin/python scripts/approve.py`. Check the verified email and re-enter it to grant membership. The tool requires the project CLI and ignored client configuration. No app role can insert memberships. Use **Check access** on the phone.
 2. Keep feed data private and respect the personal-use terms of providers. Do not distribute listings to other parties. In the [Supabase mail guide](https://supabase.com/docs/guides/auth/auth-smtp), review the default team-recipient restriction. For other recipients configure a permitted no-cost SMTP service with rate limits before relying on email signup. Keep email confirmation enabled.
 3. Follow [Google OAuth setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Register a Web client with the exact Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback`. Enter its credentials only in Supabase Auth providers. Enable Google. No client secret belongs in Flutter. The app checks the provider status before opening the browser. Complete the consent flow on the same phone. The same private membership check applies after sign-in.

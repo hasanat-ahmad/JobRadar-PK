@@ -1,3 +1,6 @@
+# 1.4.0 · 2026-12-22
+Owners can review and approve verified accounts on the phone. Members can change their password in Settings. Migration 006 and an explicitly assigned owner are required to use approvals.
+
 # 1.3.0 · 2026-12-22
 Added email registration, a Google sign-in option with a provider check, mobile PKCE callbacks, and a separate account approval step. Owner tools accept account identifiers at runtime.
 
