@@ -209,7 +209,10 @@ def test_delivery_uses_current_preferences():
             "insert into auth.users(id,email,email_confirmed_at) values(%s,'fixture@example.org',now())",
             (uid,),
         )
-        db.execute("insert into radar.members values(%s)", (uid,))
+        # Self-service membership may already be derived by the Auth trigger.
+        db.execute(
+            "insert into radar.members values(%s) on conflict do nothing", (uid,)
+        )
         db.execute(
             "insert into user_preferences(user_id,notification_enabled) values(%s,true)",
             (uid,),
