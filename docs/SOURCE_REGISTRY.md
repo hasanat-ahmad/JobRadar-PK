@@ -15,3 +15,7 @@ This is one sample. No fixtures are inserted into live data. The two Himalayas q
 
 ## Android coverage update
 Added Android and Flutter Pakistan searches on the same permitted Himalayas API at six-hour intervals. The first installed run returned 15 and 1 matching records respectively, with overlap across queries. The combined feed reached 38 distinct active jobs across six configured feeds from three providers. All current matches still come from Himalayas. Direct employers remain pending.
+
+## Daily coverage expansion
+
+The four new Pakistan-filtered Himalayas searches are iOS, React Native, AI Engineer and Data Science. Each runs daily, using the same documented no-key API and attribution policy. The scheduler reserves both attempts for at most six due sources per run and defers the rest without marking them failed. Their live results are not yet verified: the cloud environment could not resolve the provider hostname. No company-specific permission or general-search access is inferred.

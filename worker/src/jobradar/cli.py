@@ -1,10 +1,11 @@
 import asyncio
 import json
+import socket
 import sys
 
 import httpx
 
-from .config import config
+from .config import LIMIT, config
 from .pipeline import process
 from .security import Network, Rejected
 from .sources import ADAPTERS
@@ -21,7 +22,7 @@ def code(exc):
             401: "AUTHENTICATION_ERROR",
             403: "ACCESS_DENIED",
         }.get(exc.response.status_code, "SOURCE_UNAVAILABLE")
-    if isinstance(exc, httpx.HTTPError):
+    if isinstance(exc, (httpx.HTTPError, socket.gaierror)):
         return "NETWORK_ERROR"
     if str(exc) == "QUOTA_EXCEEDED":
         return "QUOTA_EXCEEDED"
@@ -31,9 +32,12 @@ def code(exc):
 async def collect():
     net = Network()
     plan = json.load(sys.stdin) if "scheduled" in sys.argv else None
-    for cfg in config("sources"):
-        if not cfg.get("approved") or (plan is not None and cfg["name"] not in plan):
-            continue
+    selected = [
+        cfg
+        for cfg in config("sources")
+        if cfg.get("approved") and (plan is None or cfg["name"] in plan)
+    ]
+    for cfg in selected[: LIMIT["requests"] // LIMIT["per_source"]]:
         data = {"name": cfg["name"], "jobs": []}
         adapter = None
         try:

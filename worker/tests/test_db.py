@@ -4,7 +4,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from jobradar.config import config
+from jobradar.config import LIMIT, config
 from jobradar.database import expire, save
 
 
@@ -80,7 +80,9 @@ def test_sync(monkeypatch):
                 "select name,job_count,consecutive_failures from sources where enabled order by name"
             ).fetchall()
         )
-        assert run["sources_succeeded"] == (len(cfg) if live else 1)
+        assert run["sources_succeeded"] == (
+            min(len(cfg), LIMIT["requests"] // LIMIT["per_source"]) if live else 1
+        )
         assert run["jobs_inserted"] > 0
         db.execute("set role authenticated")
         db.execute(
@@ -189,4 +191,7 @@ def test_timeout_keeps_completed_sources(monkeypatch):
         ).fetchone()
         assert result["status"] == "DEGRADED"
         assert result["sources_succeeded"] == 1
-        assert result["sources_failed"] == len(config("sources")) - 1
+        assert (
+            result["sources_failed"]
+            == min(len(config("sources")), LIMIT["requests"] // LIMIT["per_source"]) - 1
+        )

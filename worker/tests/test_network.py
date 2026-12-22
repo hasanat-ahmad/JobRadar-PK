@@ -178,5 +178,6 @@ def test_sources_fit_retry_budget():
     from jobradar.config import LIMIT
 
     sources = [s for s in config("sources") if s.get("approved")]
-    assert len(sources) * LIMIT["per_source"] <= LIMIT["requests"]
+    assert LIMIT["requests"] >= LIMIT["per_source"]
+    assert len(sources) >= LIMIT["requests"] // LIMIT["per_source"]
     assert len(set(s["url"] for s in sources)) == len(sources)

@@ -256,6 +256,19 @@ def record(db, run, cfg, sid, data, duration):
     )
 
 
+def bounded_plan(plan):
+    """Reserve both attempts per source; defer oldest unchecked sources fairly."""
+    capacity = LIMIT["requests"] // LIMIT["per_source"]
+    ordered = sorted(
+        plan.items(),
+        key=lambda item: (
+            item[1][1]["last_attempt_at"] is not None,
+            item[1][1]["last_attempt_at"],
+        ),
+    )
+    return dict(ordered[:capacity])
+
+
 def sync(db):
     if not db.execute("select pg_try_advisory_lock(51033) locked").fetchone()["locked"]:
         return
@@ -278,7 +291,7 @@ def sync(db):
         row = db.execute(
             """insert into sources(name,source_type,adapter_type,base_url,enabled,compliance_status,collection_interval)
   values(%s,%s,%s,%s,true,'APPROVED',%s) on conflict(name) do update set collection_interval=excluded.collection_interval
-  returning *,enabled and (last_attempt_at is null or last_attempt_at<now()-make_interval(mins=>case when consecutive_failures>=%s then 1440 else collection_interval end)) due""",
+  returning *,enabled and compliance_status='APPROVED' and (last_attempt_at is null or last_attempt_at<now()-make_interval(mins=>case when consecutive_failures>=%s then 1440 else collection_interval end)) due""",
             (
                 c["name"],
                 c["kind"],
@@ -288,8 +301,13 @@ def sync(db):
                 LIMIT["open_after"],
             ),
         ).fetchone()
-        if row["due"] and row["base_url"] == c["url"]:
+        if (
+            row["due"]
+            and row["base_url"] == c["url"]
+            and row["adapter_type"] == c["kind"]
+        ):
             plan[c["name"]] = (c, row)
+    plan = bounded_plan(plan)
     if plan:
         headers = {
             name: {

@@ -104,6 +104,22 @@ def experience(title: str, supplied: str | None, employment: str | None) -> str 
     return supplied
 
 
+def pakistan_location(location: str) -> bool:
+    """Explicit country in a structured location, never a mention in the description."""
+    if re.search(
+        r"\b(?:except|excluding|exclude|not(?:\s+in)?|outside)\s+(?:Pakistan|PK)\b"
+        r"|\b(?:Pakistan|PK)\s+(?:excluded|ineligible|not\s+eligible)\b",
+        location,
+        re.IGNORECASE,
+    ):
+        return False
+    if re.search(r"\bPakistan\b", location, re.IGNORECASE):
+        return True
+    return any(
+        part.strip().casefold() == "pk" for part in re.split(r"[,/;|()–—]", location)
+    )
+
+
 def process(raw, allowed, verified=False):
     j = Listing.model_validate(
         {
@@ -117,28 +133,17 @@ def process(raw, allowed, verified=False):
     for d in (j.posted_at, j.expires_at):
         if d and d.tzinfo is None:
             raise ValueError("VALIDATION_ERROR")
-    if j.salary_min and j.salary_max and j.salary_max < j.salary_min:
+    if (
+        j.salary_min is not None
+        and j.salary_max is not None
+        and j.salary_max < j.salary_min
+    ):
         raise ValueError
     loc = j.location or ""
-    city = re.search(
-        r"\b("
-        + "|".join(c for c in config("discovery")["cities"] if c != "Pakistan")
-        + r")\b",
-        loc,
-        re.IGNORECASE,
-    )
-    pk = re.search(r"\b(Pakistan|PK)\b", loc, re.IGNORECASE)
-    if not (
-        verified
-        or (
-            pk
-            and (
-                city
-                or loc.lower() in ("pakistan", "pk")
-                or re.search("pakistan", j.description or "", re.IGNORECASE)
-            )
-        )
-    ):
+    # Structured country evidence must be explicit; "PK" embedded in prose is
+    # ambiguous, and exclusion phrases must not be interpreted as eligibility.
+    pk = pakistan_location(loc)
+    if not (verified or pk):
         return None
     desc = j.description or ""
     cat, reasons, score = classify(j.title, desc)
