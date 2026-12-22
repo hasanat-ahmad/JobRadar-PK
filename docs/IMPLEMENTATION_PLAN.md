@@ -62,3 +62,11 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Matched Home category filters to the active totals, including dual-category jobs. Verified search retention, category switching, clearing filters and overview access.
 - [x] Passed Flutter analysis, 14 Flutter tests and 72 Python and PostgreSQL tests. Tested the light and dark layouts at 440 and 360 logical pixels respectively.
 - [x] Confirmed live Home on iPhone 17 Pro Max simulator after session restoration. Verified the signed Android APK and launched to sign-in on a temporary Pixel 7 Pro emulator.
+
+## 1.2–1.3 · Android and account access
+- [x] Added two permitted searches and deployed bounded redacted diagnostics and timeout isolation. Verified 38 active jobs, paginated 20 and 18.
+- [x] Added on-device text skill comparison, monitored-source insights and owner-assisted password recovery. Switched Android registration to the sender's token format.
+- [x] Enabled confirmed email signup with separate membership approval. Added Google PKCE integration, approval retry and a scoped operator command. Confirmed the existing owner has access.
+- [x] Verified the signed release on a Pixel 7a, signup navigation, callback handling and disabled-provider messaging. All 99 automated tests and SQL role checks passed.
+- [ ] Enable the Google provider once Web OAuth credentials are configured. Verify consent and email delivery outside the project team with approved free mail service.
+- [ ] Test authenticated Pixel screens, real recovery and opted-in physical FCM delivery. Keep direct employers pending permission and keep scheduling on the private host until independent infrastructure is approved.

@@ -8,6 +8,17 @@ An Android and iOS app for one user, with a private job feed for mobile engineer
 
 Search Home by title, company or skill. Submit with the keyboard or the magnifying glass. Choose Mobile or AI/ML to narrow the results. Roles matching both appear in either category. Counts show all active jobs before search filters. Tap the sync status for the daily totals and source health. Pull down to refresh. Discover has advanced sorting, and each underlined source credit opens the provider page.
 
+## Accounts
+
+Use **Sign up** to register an email and password. Confirm the address, then ask the owner for [approval](docs/DEPLOYMENT.md#approvals-and-google). Existing members can sign in directly. Google requires the hosted provider to be enabled. The app has no built-in user credentials.
+
+## Personal Android features
+
+- Open a job with detected skills and tap **Compare skills**. Paste text to see matched and missing terms. The app clears the input after comparing locally.
+- **Settings → Job insights** summarizes up to 100 recent active listings. Employer and location counts describe this feed only.
+- **Settings → Notify on this device** requests Android permission when you save. A successful registration is confirmed after token storage. Only new matching jobs trigger alerts.
+- **Forgot password?** uses an [owner-issued recovery code](docs/DEPLOYMENT.md#owner-assisted-password-recovery).
+
 ## Start here
 
 1. Read the [access review](docs/SOURCE_COMPLIANCE.md), [limits](docs/FREE_TIER_AUDIT.md) and [release gates](docs/SECURITY.md).

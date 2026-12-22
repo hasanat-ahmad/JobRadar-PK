@@ -1,3 +1,9 @@
+# 1.3.0 · 2026-12-22
+Added email registration, a Google sign-in option with a provider check, mobile PKCE callbacks, and a separate account approval step. Owner tools accept account identifiers at runtime.
+
+# 1.2.0 · 2026-12-22
+Expanded Android and Flutter coverage. Added private skill comparison, monitored job insights and an owner-assisted reset screen. Android notification registration now uses the same token type as the sender. The collector isolates malformed rows and preserves completed feed responses after a fetch timeout.
+
 # 1.1.0 · 2026-12-22
 Inbox brings search, category filters and bookmarks to Home. The sync status opens the detailed overview. Sign-in has a password visibility control. The light and dark themes share the same typography and navigation.
 
