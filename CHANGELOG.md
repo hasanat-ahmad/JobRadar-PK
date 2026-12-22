@@ -1,3 +1,6 @@
+# Unreleased
+Harden source adapters and notification delivery, add daily iOS, React Native, AI Engineer and Data Science searches under the existing request budget, improve explicit Pakistan location matching, and serialize private scheduler runs. Live provider and physical-device verification remain pending.
+
 # 1.4.0 · 2026-12-22
 Owners can review and approve verified accounts on the phone. Members can change their password in Settings. Migration 006 and an explicitly assigned owner are required to use approvals.
 

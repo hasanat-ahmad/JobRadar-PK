@@ -77,3 +77,11 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Passed 78 Python and PostgreSQL tests, SQL role assertions and 25 Flutter tests. Static analysis, dependency checks and secret scans passed.
 - [x] Verified Pixel 7a sign-in, insights, upgrade session restoration, owner access, password form, job details and local skill comparison with automatic input clearing.
 - [ ] Google provider credentials, external confirmation mail, opted-in FCM delivery, real recovery and physical iOS launch remain unverified. No password was changed or real request approved during QA.
+
+## Collection and notification hardening
+- [x] Handle valid empty API/feed results without conflating them with outages; reject unrecognized/empty HTML and isolate malformed RSS/JSON-LD records.
+- [x] Add four daily searches on the reviewed Himalayas API, preserve the 12-request cap by deferring excess sources, and accept explicit structured Pakistan locations while rejecting country exclusions.
+- [x] Recheck current notification preferences, recover invalid device tokens with bounded retries, and prevent overlapping local scheduler invocations from consuming quota twice.
+- [x] Run locked offline worker and operator tests, Ruff, Mypy and Bandit in a clean clone.
+- [ ] Verify live collection and complete PostgreSQL integration tests on a suitable host. The cloud worker could not resolve the provider hostname and has no PostgreSQL server tools.
+- [ ] Run Flutter checks and wireless device acceptance on the Pixel 7a. Complete Google OAuth, external confirmation email, recovery and physical FCM delivery only after the necessary account/device setup. Direct company crawling remains pending source permission.

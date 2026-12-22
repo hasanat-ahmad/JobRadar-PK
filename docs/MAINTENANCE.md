@@ -15,7 +15,7 @@ For recovery create a separate Free project within allowance or isolated Postgre
 Review dependency advisories before updating locks. Run the full suite and the Android and iOS builds after changes. Pause an unhealthy worker by setting RADAR_ENABLED=false, disabling local schedules and revoking the worker login if necessary. Remove membership for immediate RLS denial after device loss.
 
 ## Private Mac worker
-Run these commands as the signed-in operator. The two-hour timer pauses when the Mac is unavailable. The first command shows the last exit code. The second command shows the last run state and monthly slot count.
+Run these commands as the signed-in operator. The two-hour timer pauses when the Mac is unavailable. An owner-only advisory file lock prevents overlapping scheduler invocations from consuming quota twice. The first command shows the last exit code. The second command shows the last run state and monthly slot count.
 
 ```sh
 worker_root="$HOME/Library/Application Support/JobRadar PK"

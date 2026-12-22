@@ -1,8 +1,10 @@
 """Run the private installation from its own directory without shell profiles."""
 
+import fcntl
 import json
 import os
 import re
+import stat
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -89,6 +91,23 @@ def persist(state: dict) -> None:
 
 def main() -> None:
     os.umask(0o077)
+    flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = os.open(PRIVATE / "schedule.lock", flags, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+            raise PermissionError("Use an owner-only scheduler lock")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("JobRadar scheduler: already running")
+            return
+        run_slot()
+    finally:
+        os.close(fd)
+
+
+def run_slot() -> None:
     now = datetime.now(UTC)
     month = now.strftime("%Y-%m")
     today = now.date().isoformat()

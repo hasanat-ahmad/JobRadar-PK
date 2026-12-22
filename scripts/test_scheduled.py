@@ -78,3 +78,33 @@ def test_failed_sync_has_a_finished_state_and_no_sensitive_output(
     assert state["stage"] == "sync" and state["status"] == "FAILED"
     assert state["finished"] >= state["started"]
     assert "sensitive" not in path.read_text()
+
+
+def test_overlapping_scheduler_does_not_consume_quota(tmp_path, monkeypatch):
+    import fcntl
+
+    monkeypatch.setattr(scheduled, "PRIVATE", tmp_path)
+    state = tmp_path / "schedule.json"
+    monkeypatch.setattr(scheduled, "STATE", state)
+    (tmp_path / "egress-reserve-mb").write_text("1000")
+    lock = tmp_path / "schedule.lock"
+    lock.touch(mode=0o600)
+    with lock.open("r+") as owner, patch.object(scheduled, "run") as run:
+        fcntl.flock(owner.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        scheduled.main()
+        assert not state.exists()
+        run.assert_not_called()
+    with patch.object(scheduled, "run") as run:
+        scheduled.main()
+        assert run.call_count == 2
+        assert json.loads(state.read_text())["slots"] == 1
+
+
+def test_scheduler_rejects_symlink_lock(tmp_path, monkeypatch):
+    monkeypatch.setattr(scheduled, "PRIVATE", tmp_path)
+    target = tmp_path / "other"
+    target.write_text("unchanged")
+    (tmp_path / "schedule.lock").symlink_to(target)
+    with pytest.raises(OSError):
+        scheduled.main()
+    assert target.read_text() == "unchanged"
