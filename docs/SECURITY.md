@@ -9,3 +9,6 @@ Only Android and iOS registrations are accepted. The sender skips legacy desktop
 
 ## Hosted review
 The Supabase advisor flagged the authenticated delete_self function and leaked password protection. The privileged action takes no user ID, checks membership and deletes only the current auth.uid(). Its execution by an authorized account is intentional. Anonymous execution is revoked. Managed account deletion was not exercised on the real account. [Supabase leaked password screening](https://supabase.com/docs/guides/auth/password-security) requires a paid plan. Email signup requires confirmation. Anonymous signup stays disabled. Membership is provisioned separately by the owner. Pending accounts cannot read or write private data or approve themselves. No plan change was made.
+
+## Account review
+The operator provisions owners through a trusted administrative database session. Every mobile approval rechecks the owner identity in Postgres. Signup never grants owner privileges. Both owner RPCs run with a fixed empty search path and reject non-owners. Treat applicant emails and IDs as private. Confirm the applicant independently. To revoke owner access remove the corresponding radar.owners row. To revoke feed access remove the radar.members row. Require current passwords for ordinary password updates. Keep access to the administrative recovery tool restricted.

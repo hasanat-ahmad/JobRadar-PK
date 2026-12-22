@@ -72,3 +72,44 @@ do $$begin
  if exists(select from user_preferences) then raise exception 'Another user preferences exposed'; end if;
 end$$;
 rollback;
+
+begin;
+insert into radar.owners values ('00000000-0000-4000-8000-000000000001');
+insert into auth.users(id,email,email_confirmed_at,deleted_at,is_anonymous) values
+ ('00000000-0000-4000-8000-000000000003','candidate@example.org',now(),null,false),
+ ('00000000-0000-4000-8000-000000000004','pending@example.org',null,null,false),
+ ('00000000-0000-4000-8000-000000000005','deleted@example.org',now(),now(),false),
+ ('00000000-0000-4000-8000-000000000006','anonymous@example.org',now(),null,true);
+set local role anon;
+do $$begin
+ begin perform public.pending_accounts(); raise exception 'anonymous disclosure';
+ exception when insufficient_privilege then null; end;
+end$$;
+set local role authenticated;
+do $$
+declare uid uuid;
+begin
+ foreach uid in array array['00000000-0000-4000-8000-000000000002'::uuid,'00000000-0000-4000-8000-000000000003'::uuid] loop
+  perform set_config('request.jwt.claim.sub',uid::text,true);
+  if public.is_feed_owner() then raise exception 'unexpected owner'; end if;
+  begin perform public.pending_accounts(); raise exception 'member disclosure';
+  exception when insufficient_privilege then null; end;
+  begin perform public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org'); raise exception 'unauthorized approval';
+  exception when insufficient_privilege then null; end;
+  begin insert into radar.owners values(uid); raise exception 'owner escalation';
+  exception when insufficient_privilege then null; end;
+ end loop;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ if (select count(*) from public.pending_accounts())<>1 then raise exception 'wrong eligibility'; end if;
+ if public.approve_account('00000000-0000-4000-8000-000000000003','changed@example.org')
+ or public.approve_account('00000000-0000-4000-8000-000000000004','pending@example.org')
+ or public.approve_account('00000000-0000-4000-8000-000000000005','deleted@example.org')
+ or public.approve_account('00000000-0000-4000-8000-000000000006','anonymous@example.org')
+ then raise exception 'wrong account approved'; end if;
+ if not public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org') then raise exception 'approval failed'; end if;
+ if public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org') then raise exception 'duplicate approval'; end if;
+ if exists(select from public.pending_accounts()) then raise exception 'approved account still listed'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+ if not public.authorized() or public.is_feed_owner() then raise exception 'incorrect approval scope'; end if;
+end$$;
+rollback;
