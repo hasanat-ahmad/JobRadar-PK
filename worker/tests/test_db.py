@@ -195,3 +195,70 @@ def test_timeout_keeps_completed_sources(monkeypatch):
             result["sources_failed"]
             == min(len(config("sources")), LIMIT["requests"] // LIMIT["per_source"]) - 1
         )
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_delivery_uses_current_preferences():
+    import httpx
+
+    from jobradar.notifications import deliver
+
+    uid = "00000000-0000-4000-8000-000000000091"
+    with psycopg.connect(row_factory=dict_row) as db:
+        db.execute(
+            "insert into auth.users(id,email,email_confirmed_at) values(%s,'fixture@example.org',now())",
+            (uid,),
+        )
+        db.execute("insert into radar.members values(%s)", (uid,))
+        db.execute(
+            "insert into user_preferences(user_id,notification_enabled) values(%s,true)",
+            (uid,),
+        )
+        db.execute(
+            "insert into device_tokens(user_id,token,platform) values(%s,repeat('p',30),'android')",
+            (uid,),
+        )
+        db.execute("delete from device_tokens where user_id<>%s", (uid,))
+        db.execute("set role radar_ingest")
+        sid = db.execute(
+            "insert into sources(name) values('Preference test') returning id"
+        ).fetchone()["id"]
+        cfg = dict(name="Preference test", url="https://example.org", kind="board")
+        save(
+            db,
+            cfg,
+            sid,
+            dict(
+                title="Flutter Developer",
+                company="Fixture",
+                location="Pakistan",
+                external_id="current-preference",
+                apply_url="https://example.org/preference",
+            ),
+        )
+        db.execute("reset role")
+        db.execute(
+            "update user_preferences set preferred_categories=array['AI_ML'] where user_id=%s",
+            (uid,),
+        )
+        db.execute("set role radar_push")
+        seen = []
+
+        def send(request):
+            seen.append(request)
+            return httpx.Response(200)
+
+        with httpx.Client(transport=httpx.MockTransport(send)) as client:
+            deliver(db, client, "https://example.org", "mock")
+        assert not seen
+        db.execute("reset role")
+        db.execute(
+            "update user_preferences set preferred_categories=array['MOBILE_DEVELOPMENT'] where user_id=%s",
+            (uid,),
+        )
+        db.execute("set role radar_push")
+        with httpx.Client(transport=httpx.MockTransport(send)) as client:
+            deliver(db, client, "https://example.org", "mock")
+        assert len(seen) == 1
+        db.execute("reset role")
+        db.rollback()
