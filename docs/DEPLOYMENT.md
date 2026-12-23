@@ -1,5 +1,5 @@
 # Private deployment guide
-The existing personal deployment already has migrations 001–006, registration with restricted feed membership, an authorized account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
+The existing deployment already has migrations 001–008, open signup with email confirmation, Google sign-in, one confirmed account, enforced database TLS, Android registration and a two-hour LaunchAgent. Do not reapply the initial setup to this project. These instructions also cover fresh deployments. Keep all credentials, APK files and operational configuration out of Git. Stop if any step requires billing.
 
 ## Current private installation
 Open the configured APK, sign in with the separate JobRadar login, and select Settings to opt in to new job alerts. Grant Android notification permission and save preferences. Only new matching listings are eligible. The default build without private client defines still has push disabled.
@@ -10,11 +10,9 @@ The active installation uses short-lived IAM tokens. Its dedicated service accou
 
 ## Supabase
 1. Create a dedicated Free project without payment information. Use its SQL editor to apply every file in supabase/migrations once in order. Never apply supabase/tests. Confirm public is exposed to the Data API and radar is private. Review the grants and run scripts/check.sh locally first.
-2. In [Auth configuration](https://supabase.com/docs/guides/auth/general-configuration) enable signup with email confirmation and at least 12 password characters. Disable anonymous sign-ins and require the current password for password changes. Add the exact redirect `pk.jobradar.jobradar://auth/callback`. Register the owner, confirm the account and approve only the confirmed UUID. New accounts have no feed access by default.
+2. In [Auth configuration](https://supabase.com/docs/guides/auth/general-configuration) enable signup with email confirmation and at least 12 password characters. Disable anonymous sign-ins and require the current password for password changes. Add the exact redirect `pk.jobradar.jobradar://auth/callback`. Register your account in the app and confirm it. Confirmed accounts get feed access automatically. Then create the two worker logins:
 
 ```sql
-insert into radar.members(user_id) values ('<confirmed-auth-user-uuid>');
-insert into radar.owners(user_id) values ('<confirmed-auth-user-uuid>');
 create role jobradar_collect login noinherit;
 create role jobradar_notify login noinherit;
 grant radar_ingest to jobradar_collect;
@@ -37,11 +35,11 @@ EGRESS_MB=<current numeric monthly egress in MB>
 ```
 
 5. Run uv sync --locked --directory worker, scripts/run.sh sync, then scripts/run.sh discover. Inspect public.scrape_runs and public.source_run_logs in SQL editor. Verify an active listing in public.jobs. The empty feed is valid when no jobs match.
-6. Open JobRadar PK. Enter the project's HTTPS URL and public sb_publishable_ key from the API settings on first launch or compile with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY via --dart-define-from-file using a dedicated client-only ignored JSON file. Never pass .env or a service account file into Flutter. Use a 20-character project reference. Sign in with your confirmed personal account. For a wrong project clear app data and reconfigure. Use administrator-assisted password recovery. The app accepts PKCE authorization codes only on its dedicated callback.
-7. Before relying on it, verify sign-in, cold restart, logout, failed login, a bookmark, a note, expiry and membership revocation on a test account. Delete account permanently removes the Auth identity and cascades private records. Check hosted role privileges in a disposable test project first.
+6. Open JobRadar PK. Enter the project's HTTPS URL and public sb_publishable_ key from the API settings on first launch or compile with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY via --dart-define-from-file using a dedicated client-only ignored JSON file. Never pass .env or a service account file into Flutter. Use a 20-character project reference. Sign in with your confirmed personal account. For a wrong project clear app data and reconfigure. The app accepts PKCE authorization codes only on its dedicated callback.
+7. Before relying on it, verify sign-in, cold restart, logout, failed login, a bookmark, a note, expiry, a password reset and account deletion on a test account. Delete account permanently removes the Auth identity and cascades private records. Check hosted role privileges in a disposable test project first.
 
 ## Android
-Use the existing local release APK or regenerate it. scripts/key.sh only creates a new key when no key exists. Back up both signing files privately. A replacement key cannot upgrade the existing install.
+Use the existing local release APK or regenerate it. scripts/key.sh only creates a new key when no key exists. Back up both signing files privately. A replacement key cannot upgrade the existing install. The current Pixel 7a install is signed with this Mac's debug key, so it accepts only updates signed with that key. Moving it to the release key requires uninstalling once and signing in again.
 
 ```sh
 # Fresh checkout only
@@ -67,12 +65,13 @@ For GitHub use a private project and protected main branch only after reviewing 
 Create a Spark project and register the package above. Enable [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api). Use a dedicated service account with only messaging send privileges. Store its JSON on the trusted sender outside the repository with mode 600. Set GOOGLE_APPLICATION_CREDENTIALS to its absolute path, FCM_PROJECT to project ID and DATABASE_URL to the jobradar_notify session URL. For Actions use PUSH_DATABASE_URL as a secret and FCM_CREDENTIAL_FILE, FCM_PROJECT and FCM_ENABLED=true as variables. Restrict key access to the sender.
 Build the client with --dart-define-from-file using an ignored client.private.json containing only FCM_ENABLED=true, FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_SENDER and FIREBASE_PROJECT from Android app settings. Restrict the public API key to the package and signing certificate where supported. The default APK has push disabled. On the phone allow notifications, select preferences and save. After a new job matches, run scripts/run.sh push. Confirm the event status, foreground snackbar, background system notification and job navigation. FCM acceptance does not guarantee display. A notification contains generic text and job UUID only. Never use a real account deletion as a smoke test.
 
-## Owner-assisted password recovery
-Use a trusted interactive terminal on the provisioned Mac. From the repository root run `worker/.venv/bin/python scripts/recovery.py`. Confirm the project reference. The script requires the signed-in Supabase CLI in .local/admin and the private client configuration. It prompts for the verified email and requests a recovery code without sending email. Keep the code private. Avoid recording terminal output.
+## Accounts and sign-in
+**Who can join.** Signup is open. A database trigger adds each confirmed email or Google account to radar.members, and every policy checks the confirmed account in auth.users. There is no approval step or owner role. Anonymous accounts have no access. To stop new accounts, turn off signup in the Supabase Auth settings; existing accounts keep working. Follow the terms of the job providers when deciding who may use the feed.
 
-On the phone choose **Forgot password?**, enter the owner email, the one-time code and the new password twice. Sign in again after success. Keep the new password in a password manager. The app never receives administrative credentials. The application and operator tools need no saved login file.
+**Email.** Keep email confirmation enabled. Supabase's built-in email service delivers only to members of the project's team. To let other people confirm an address or reset a password, configure a no-cost SMTP service with rate limits. See the [Supabase mail guide](https://supabase.com/docs/guides/auth/auth-smtp).
 
-## Approvals and Google
-1. On the pending screen copy the account ID. Verify the person separately. As the owner, open **Settings → Access requests**, match the verified email and account ID with the applicant, then select **Review request → Grant access**. For the terminal fallback on the provisioned Mac, run `worker/.venv/bin/python scripts/approve.py`. Check the verified email and re-enter it to grant membership. The tool requires the project CLI and ignored client configuration. No app role can insert memberships. Use **Check access** on the phone.
-2. Keep feed data private and respect the personal-use terms of providers. Do not distribute listings to other parties. In the [Supabase mail guide](https://supabase.com/docs/guides/auth/auth-smtp), review the default team-recipient restriction. For other recipients configure a permitted no-cost SMTP service with rate limits before relying on email signup. Keep email confirmation enabled.
-3. Follow [Google OAuth setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Register a Web client with the exact Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback`. Enter its credentials only in Supabase Auth providers. Enable Google. No client secret belongs in Flutter. The app checks the provider status before opening the browser. Complete the consent flow on the same phone. The same private membership check applies after sign-in.
+**Google.** Follow [Google OAuth setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Register a Web client with the exact Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback`. Enter its credentials only in Supabase Auth providers. No client secret belongs in Flutter. The app checks the provider status before opening the browser. Complete the consent flow on the same phone.
+
+**Password reset.** On the sign-in screen enter the email and choose **Forgot password?**. Open the emailed link on the same phone and enter the new password twice. The link returns through `pk.jobradar.jobradar://auth/callback`, so that redirect must be allowed.
+
+**Remove someone.** Delete the user under Authentication → Users in the Supabase dashboard. Access ends at once and their private records are deleted. Removing only the radar.members row does not block access.

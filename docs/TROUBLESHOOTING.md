@@ -2,7 +2,9 @@
 | Symptom | Check |
 |---|---|
 | Setup page stays open | Use your own 20-character hosted project URL without a trailing slash and the sb_publishable_ key. Check platform secure storage. |
-| Access not verified | Confirm the email account, exact UUID in radar.members, all migrations and project availability. Sign out and retry. |
+| Signed in but no data loads | Check that the account is confirmed in Supabase Auth, all migrations are applied and the project is not paused. Sign out and retry. |
+| Confirmation or reset email missing | Check spam. Built-in Supabase email reaches only project team members. Others need SMTP or Google sign-in. |
+| Reset link does not open the app | Open it on the phone where you requested it. Check that the redirect `pk.jobradar.jobradar://auth/callback` is allowed. Links expire after an hour. |
 | No jobs | Run sync, check filters and sources. Zero matches is normal. Check whether Free paused the database. |
 | Source stale | Check last successful attempt against the source interval. The dashboard allows the configured interval plus 135 minutes for the next worker slot and scheduling delays. A failed attempt appears immediately. Inspect source_run_logs before retrying. |
 | SECURITY_REJECTION | Review URL, DNS, TLS, redirect and encoding. Never bypass verification. |
@@ -11,5 +13,5 @@
 | QUOTA_EXCEEDED | Check monthly EGRESS_MB, pg_database_size and request limits. Keep the limits enabled. |
 | Alerts absent | Default APK disables push. Confirm client defines, permission, saved preference, active device and an event created after opt-in. Check UTC daily delivery and sender status. |
 | Runner skipped | Private main branch, RADAR_ENABLED, default branch schedule and an online ARM64 macOS runner are required. |
-| APK update rejected | Verify signer matches the original and build version has not decreased. Preserve the original key. |
+| APK update rejected | Verify signer matches the installed app, which may use the debug key, and build version has not decreased. Preserve the original key. |
 | Local tests cannot start Postgres | Use a normal non-root shell with PostgreSQL server tools and access to local shared memory. |

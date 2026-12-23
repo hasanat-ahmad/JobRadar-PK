@@ -101,3 +101,7 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Installed the updated collector on the Mac with a backup. Nine of ten sources are current after live runs.
 - [x] Turned off Arbeitnow with the owner's approval. Its response grew to 3.8 MB, above the 3 MB limit, and none of its 300 current listings were in Pakistan.
 - [ ] Confirm that a full catch-up run covers every due source after the Mac has slept.
+
+## Account documentation · 2026-12-24
+- [x] Replaced the retired owner approval and recovery steps in the README and setup, security, schema, maintenance and troubleshooting guides. Corrected how to revoke access after migration 007.
+- [ ] Verify Google sign-in and a password reset link on the Pixel 7a.

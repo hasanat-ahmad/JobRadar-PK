@@ -34,6 +34,8 @@ Hosted verification passed for sign-in, token refresh, logout, personal account 
 ## Inbox checks
 The Flutter tests exercise search and category changes, the overview sheet, password visibility and relative times. Long titles and source links are included at 360 and 440 logical pixels. During iOS simulator verification the configured app restored the existing session and returned 27 active jobs, including 10 Mobile and 17 AI/ML. Counts vary with the current feed. No live bookmarks or applications were changed.
 
+The sections below are dated records. Owner approval and operator recovery were removed in 1.6.0.
+
 ## Android 1.2
 The expanded worker completed four due queries without failures. It inserted 11 listings and recorded 32 updates, including overlaps. Authenticated pagination returned 20 and 18 distinct IDs. There were 20 mobile and 21 AI/ML matches among 38 listings. Roles in both categories count in both tabs.
 
