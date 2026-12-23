@@ -1,7 +1,8 @@
 import pytest
 
+from jobradar.classification import pakistan_location
 from jobradar.config import LIMIT, config
-from jobradar.pipeline import pakistan_location, process
+from jobradar.pipeline import process
 
 
 @pytest.mark.parametrize(
@@ -82,7 +83,7 @@ def test_daily_search_expansion_preserves_run_budget_and_scope():
 def test_bounded_plan_defers_newest_attempts():
     from datetime import UTC, datetime, timedelta
 
-    from jobradar.database import bounded_plan
+    from jobradar.sync import bounded_plan
 
     now = datetime.now(UTC)
     names = [source["name"] for source in config("sources")]

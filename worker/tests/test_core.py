@@ -2,10 +2,12 @@ import asyncio
 
 import pytest
 
+from jobradar.classification import classify
 from jobradar.cli import code
 from jobradar.config import config
+from jobradar.deduplication import similar
 from jobradar.discovery import queries
-from jobradar.pipeline import classify, process, similar
+from jobradar.pipeline import process
 from jobradar.security import Network, Rejected, host, public
 from jobradar.sources import ATS, Board, Company, Feed, Manual
 

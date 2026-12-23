@@ -12,6 +12,7 @@ from .sources import ADAPTERS
 
 
 def code(exc):
+    """Map a failure to a code that is safe to store and show."""
     if isinstance(exc, Rejected):
         return "SECURITY_REJECTION"
     if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
@@ -68,22 +69,35 @@ async def collect():
         print(json.dumps(data), flush=True)
 
 
-if __name__ == "__main__":
-    if sys.argv[1] == "sitemaps":
+def run(command):
+    """Run a command that needs the database."""
+    from .database import connection, database_error
+    from .discovery import expand, pending
+    from .storage import expire
+    from .sync import sync
+
+    commands = {"sync": sync, "expire": expire, "discover": expand}
+    try:
+        with connection("radar_ingest") as db:
+            commands[command](db)
+            if command == "discover":
+                pending(db, sys.stdin.read(220000).splitlines())
+    except Exception as error:
+        sys.exit(database_error(error))
+
+
+def main():
+    command = sys.argv[1]
+    # These two run with a cleared environment and must not load the database.
+    if command == "sitemaps":
         from .discovery import discover
 
         asyncio.run(discover())
-        sys.exit()
-    if sys.argv[1] == "fetch":
+    elif command == "fetch":
         asyncio.run(collect())
     else:
-        from .database import connection, database_error, expire, sync
-        from .discovery import expand, pending
+        run(command)
 
-        try:
-            with connection("radar_ingest") as db:
-                {"sync": sync, "expire": expire, "discover": expand}[sys.argv[1]](db)
-                if sys.argv[1] == "discover":
-                    pending(db, sys.stdin.read(220000).splitlines())
-        except Exception as error:
-            sys.exit(database_error(error))
+
+if __name__ == "__main__":
+    main()

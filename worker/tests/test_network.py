@@ -159,7 +159,7 @@ def test_notification(status, result):
 
 
 def test_quarantine_keeps_only_bounded_fingerprints(monkeypatch, capsys):
-    from jobradar.database import diagnostic
+    from jobradar.storage import diagnostic
 
     body = json.dumps({"jobs": [{"title": "private detail"}] * 12})
     monkeypatch.setattr(cli, "config", lambda _: config("sources")[:1])

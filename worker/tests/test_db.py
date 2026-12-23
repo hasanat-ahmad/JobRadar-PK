@@ -5,7 +5,7 @@ import pytest
 from psycopg.rows import dict_row
 
 from jobradar.config import LIMIT, config
-from jobradar.database import expire, save
+from jobradar.storage import expire, save
 
 
 @pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
@@ -40,9 +40,9 @@ def test_sync(monkeypatch):
 
     import httpx
 
-    from jobradar.database import sync
     from jobradar.discovery import expand
     from jobradar.notifications import deliver
+    from jobradar.sync import sync
 
     cfg = config("sources")
     live = os.environ.get("LIVE_CHECK") == "1"
@@ -125,7 +125,7 @@ def test_sync(monkeypatch):
 
 @pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
 def test_snapshot_and_outage():
-    from jobradar.database import record
+    from jobradar.storage import record
 
     with psycopg.connect(row_factory=dict_row, autocommit=True) as db:
         db.execute("set role radar_ingest")
@@ -171,7 +171,7 @@ def test_timeout_keeps_completed_sources(monkeypatch):
     import json
     import subprocess
 
-    from jobradar.database import sync
+    from jobradar.sync import sync
 
     source = config("sources")[0]["name"]
     output = json.dumps(dict(name=source, jobs=[], unchanged=True, total=0))
