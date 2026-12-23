@@ -1,62 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets.dart';
-import '../jobs/data/store.dart';
-import '../jobs/domain/jobs.dart';
+import '../jobs/domain/job.dart';
 import 'analysis.dart';
 
-class Insights extends StatelessWidget {
-  final Store store;
-  const Insights(this.store, {super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Job insights')),
-    body: SafeArea(
-      child: Fetch(
-        store.sample,
-        (rows) => ListView(
-          padding: const EdgeInsets.all(22),
-          children: [
-            Text(
-              '${rows.length} active jobs',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Based on up to 100 recent listings from monitored sources. Counts exclude missing fields. A job can list several skills.',
-            ),
-            for (final group in const {
-              'skills': 'Skills mentioned',
-              'company': 'Employers',
-              'experience_level': 'Experience',
-              'work_mode': 'Work arrangements',
-              'location': 'Eligible locations',
-              'employment_type': 'Employment types',
-            }.entries)
-              if (topValues(rows, group.key).isNotEmpty) ...[
-                const SizedBox(height: 24),
-                Text(
-                  group.value,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                for (final entry in topValues(rows, group.key)) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(entry.key),
-                    trailing: Text('${entry.value}'),
-                  ),
-                  const Divider(),
-                ],
-              ],
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class CompareSkills extends StatefulWidget {
-  final RowData job;
+  final Job job;
   const CompareSkills(this.job, {super.key});
   @override
   State<CompareSkills> createState() => _CompareSkills();
@@ -78,10 +27,10 @@ class _CompareSkills extends State<CompareSkills> {
       appBar: AppBar(title: const Text('Compare skills')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(gutter(context)),
           children: [
             Text(
-              widget.job['title'],
+              widget.job.title,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -106,7 +55,10 @@ class _CompareSkills extends State<CompareSkills> {
               onPressed: resume.text.trim().isEmpty
                   ? null
                   : () {
-                      final compared = SkillMatch(widget.job, resume.text);
+                      final compared = SkillMatch(
+                        widget.job.skills,
+                        resume.text,
+                      );
                       resume.clear();
                       FocusScope.of(context).unfocus();
                       setState(() => result = compared);

@@ -1,10 +1,4 @@
-import '../jobs/domain/jobs.dart';
-
-List<String> skillsOf(RowData row) => (row['skills'] as List? ?? const [])
-    .whereType<String>()
-    .where((s) => s.trim().isNotEmpty)
-    .toSet()
-    .toList();
+import '../jobs/domain/job.dart';
 
 class SkillMatch {
   final List<String> found, missing;
@@ -12,10 +6,10 @@ class SkillMatch {
       ? null
       : (found.length * 100 / (found.length + missing.length)).round();
   SkillMatch._(this.found, this.missing);
-  factory SkillMatch(RowData job, String resume) {
+  factory SkillMatch(List<String> skills, String resume) {
     final found = <String>[], missing = <String>[];
     final text = resume.replaceAll(RegExp(r'\s+'), ' ');
-    for (final skill in skillsOf(job)) {
+    for (final skill in skills.toSet()) {
       final pattern = RegExp(
         r'(?<![\w])' + RegExp.escape(skill) + r'(?![\w])',
         caseSensitive: false,
@@ -26,13 +20,14 @@ class SkillMatch {
   }
 }
 
-List<MapEntry<String, int>> topValues(List<RowData> rows, String key) {
+/// The eight most common values. Each job counts once per distinct value.
+List<MapEntry<String, int>> topValues(
+  List<Job> jobs,
+  Iterable<String?> Function(Job) read,
+) {
   final counts = <String, int>{};
-  for (final row in rows) {
-    final items = key == 'skills'
-        ? skillsOf(row)
-        : [if (row[key] is String) row[key] as String];
-    for (final item in items) {
+  for (final job in jobs) {
+    for (final item in read(job).nonNulls.toSet()) {
       if (item.trim().isNotEmpty) {
         counts.update(item, (n) => n + 1, ifAbsent: () => 1);
       }
