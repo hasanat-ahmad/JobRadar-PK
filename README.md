@@ -4,6 +4,14 @@ An Android and iOS app for one user, with a private job feed for mobile engineer
 
 **Private deployment active.** The configured Android release opens directly to sign-in. Its public client configuration is supplied at build time. A fresh build without these values opens a connection screen. Use a dedicated Free project with migrations and an authorized account. Never enter a database password or service key in the app. The collector runs on the operator's Mac, independent of the phone.
 
+## Screenshots
+
+Version 1.6.0 on a Pixel 7a in the dark theme, with live listings from [Himalayas](https://himalayas.app). A light theme is included.
+
+| Jobs | Job details | Filters |
+|---|---|---|
+| <img src="docs/screenshots/jobs.png" width="240" alt="Jobs tab listing 66 roles with Mobile and AI/ML tabs"> | <img src="docs/screenshots/details.png" width="240" alt="Job details with level, location, dates, skills and the Apply and Track buttons"> | <img src="docs/screenshots/filters.png" width="240" alt="Filter sheet with sort, level, location, type and skill choices"> |
+
 ## Using the app
 
 Four tabs: **Jobs**, **Saved**, **Applied** and **Settings**.
