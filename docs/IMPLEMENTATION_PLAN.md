@@ -91,3 +91,9 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Implemented the selected Paper design with an application progress bar and four tabs. The owner approved four tabs in place of the five in the specification. Replaced untyped row maps with typed models and repositories.
 - [x] Added stage filters, stop tracking, choice-based filters and in-place list updates. Added migration 008 for approved link hosts, verified in disposable PostgreSQL.
 - [ ] Apply migrations 007 and 008 to the hosted project, build the signed 1.6.0 release and verify it on the Pixel 7a.
+
+## Late sources · 2026-12-23
+- [x] Traced overdue sources to the six-source run limit after the Mac slept, timer drift on two-hour sources and full-interval waits after a timeout. Fixed all three without raising the per-batch request cap.
+- [x] Installed the updated collector on the Mac with a backup. Nine of ten sources are current after live runs.
+- [x] Turned off Arbeitnow with the owner's approval. Its response grew to 3.8 MB, above the 3 MB limit, and none of its 300 current listings were in Pakistan.
+- [ ] Confirm that a full catch-up run covers every due source after the Mac has slept.

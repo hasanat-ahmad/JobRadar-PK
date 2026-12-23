@@ -1,4 +1,7 @@
 # Unreleased
+## Collector
+A run now catches up on every due source instead of six, no longer skips two-hour sources that are seconds early, and retries temporary failures after about two hours instead of a full interval. Arbeitnow is off because its response outgrew the size limit and it had no Pakistan listings.
+
 ## 1.6.0 · Paper
 New black and white design with light and dark themes and four tabs; Discover merged into Jobs. Applications have a progress bar, stage tabs and an option to stop tracking. Filters and alert preferences are choices instead of typed codes. Saving or opening a job no longer reloads the list. Migration 008 lets the app open links for newly approved sources without an update. Schibsted Grotesk is bundled under the SIL Open Font License.
 

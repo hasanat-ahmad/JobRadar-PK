@@ -80,10 +80,10 @@ def test_daily_search_expansion_preserves_run_budget_and_scope():
     )
 
 
-def test_bounded_plan_defers_newest_attempts():
+def test_batches_cover_every_source_oldest_first():
     from datetime import UTC, datetime, timedelta
 
-    from jobradar.sync import bounded_plan
+    from jobradar.sync import batches
 
     now = datetime.now(UTC)
     names = [source["name"] for source in config("sources")]
@@ -92,12 +92,14 @@ def test_bounded_plan_defers_newest_attempts():
         for index, name in enumerate(names)
     }
     plan[names[0]][1]["last_attempt_at"] = None
-    result = bounded_plan(plan)
+    result = batches(plan)
     capacity = LIMIT["requests"] // LIMIT["per_source"]
-    assert len(result) == capacity
-    assert list(result)[0] == names[0]
-    assert list(result)[1:] == list(reversed(names))[: capacity - 1]
-    assert names[1] not in result
+    assert all(len(batch) <= capacity for batch in result)
+    assert [name for batch in result for name in batch] == [
+        names[0],
+        *reversed(names[1:]),
+    ]
+    assert batches({}) == []
 
 
 def test_dns_failure_is_network_error():

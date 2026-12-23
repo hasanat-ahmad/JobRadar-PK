@@ -10,9 +10,16 @@ from .config import LIMIT, ROOT, config
 from .database import QuotaExceeded
 from .storage import expire, record
 
+# Runs start every two hours but reach each source a little later. Without this
+# slack a two-hour source is a few seconds early and waits for another slot.
+GRACE = 10
+RETRY = 120
+# Enough for every configured source after the Mac has been asleep.
+MAX_BATCHES = 2
 
-def bounded_plan(plan):
-    """Reserve both attempts per source; defer oldest unchecked sources fairly."""
+
+def batches(plan):
+    """Split due sources, oldest attempt first, so each batch keeps its request cap."""
     capacity = LIMIT["requests"] // LIMIT["per_source"]
     ordered = sorted(
         plan.items(),
@@ -21,11 +28,17 @@ def bounded_plan(plan):
             item[1][1]["last_attempt_at"],
         ),
     )
-    return dict(ordered[:capacity])
+    return [
+        dict(ordered[start : start + capacity])
+        for start in range(0, len(ordered), capacity)
+    ][:MAX_BATCHES]
 
 
 def due_sources(db):
-    """Register approved sources and return those whose interval has elapsed."""
+    """Register approved sources and return those that should be checked now.
+
+    A source that failed for a temporary reason is retried in the next slot instead
+    of waiting a full interval. Refusals and rate limits always wait."""
     plan = {}
     for c in config("sources"):
         if c.get("approved") is not True:
@@ -33,7 +46,11 @@ def due_sources(db):
         row = db.execute(
             """insert into sources(name,source_type,adapter_type,base_url,enabled,compliance_status,collection_interval)
   values(%s,%s,%s,%s,true,'APPROVED',%s) on conflict(name) do update set collection_interval=excluded.collection_interval
-  returning *,enabled and compliance_status='APPROVED' and (last_attempt_at is null or last_attempt_at<now()-make_interval(mins=>case when consecutive_failures>=%s then 1440 else collection_interval end)) due""",
+  returning *,enabled and compliance_status='APPROVED' and (last_attempt_at is null or last_attempt_at<now()-make_interval(mins=>case
+   when consecutive_failures>=%s then 1440
+   when consecutive_failures>0 and (select sanitized_error_message from source_run_logs l where l.source_id=sources.id order by l.id desc limit 1)
+    in ('TIMEOUT','NETWORK_ERROR','SOURCE_UNAVAILABLE') then least(collection_interval,%s)
+   else collection_interval end-%s)) due""",
             (
                 c["name"],
                 c["kind"],
@@ -41,6 +58,8 @@ def due_sources(db):
                 c["url"],
                 c["interval"],
                 LIMIT["open_after"],
+                RETRY,
+                GRACE,
             ),
         ).fetchone()
         if c.get("apply_hosts"):
@@ -54,7 +73,7 @@ def due_sources(db):
             and row["adapter_type"] == c["kind"]
         ):
             plan[c["name"]] = (c, row)
-    return bounded_plan(plan)
+    return plan
 
 
 def fetch(plan):
@@ -134,8 +153,7 @@ def sync(db):
     run = db.execute(
         "insert into scrape_runs(status) values('RUNNING') returning id"
     ).fetchone()["id"]
-    plan = due_sources(db)
-    if plan:
+    for plan in batches(due_sources(db)):
         start = time.monotonic()
         store(db, run, plan, fetch(plan), start)
     print(
