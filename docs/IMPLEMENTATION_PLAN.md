@@ -90,7 +90,11 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Split the worker's database, source and pipeline modules by responsibility, and separated app startup, authentication and source health in Flutter. Worker, PostgreSQL and Flutter tests pass locally.
 - [x] Implemented the selected Paper design with an application progress bar and four tabs. The owner approved four tabs in place of the five in the specification. Replaced untyped row maps with typed models and repositories.
 - [x] Added stage filters, stop tracking, choice-based filters and in-place list updates. Added migration 008 for approved link hosts, verified in disposable PostgreSQL.
-- [ ] Apply migrations 007 and 008 to the hosted project, build the signed 1.6.0 release and verify it on the Pixel 7a.
+- [x] Confirmed migration 007 on the hosted project and applied 008 after a private backup. Members receive the two approved hosts; unknown accounts receive none.
+- [x] Installed 1.6.0 on the Pixel 7a, signed with the debug key to match the installed app. Verified session restoration and the live Jobs screen.
+- [x] Opened Jobs, job details, filters, Saved, Applied and Settings on the Pixel 7a. Saved and Applied were empty. Added README screenshots.
+- [ ] Fix the unreadable label on selected alert choices in Settings, where the text and background are the same color.
+- [ ] Check the progress bar on the Pixel 7a with a tracked job.
 
 ## Late sources · 2026-12-23
 - [x] Traced overdue sources to the six-source run limit after the Mac slept, timer drift on two-hour sources and full-interval waits after a timeout. Fixed all three without raising the per-batch request cap.
