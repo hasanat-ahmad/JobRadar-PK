@@ -1,4 +1,6 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jobradar/app/theme.dart';
 import 'package:jobradar/features/authentication/change_password_page.dart';
 import 'package:jobradar/features/notifications/push.dart';
 import 'package:jobradar/features/settings/preferences.dart';
@@ -63,6 +65,41 @@ void main() {
       'preferred_locations': ['Lahore', 'Karachi'],
     });
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('selected choices stay readable in ${brightness.name}', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(400, 2400);
+      addTearDown(t.view.reset);
+      final services = fakeServices(
+        FakeJobs([]),
+        preferences: const Preferences(
+          rules: {
+            AlertRule.employment: ['Temporary'],
+          },
+        ),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          theme: design(brightness),
+          home: Scaffold(
+            body: SettingsPage(services, Push(Client(), (_, _) {}), (_) {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final background = Theme.of(t.element(find.byType(SettingsPage)))
+          .chipTheme
+          .selectedColor;
+      // One multiple-choice chip and one single-choice chip.
+      for (final label in ['Temporary', 'Same as phone']) {
+        final text = t.renderObject<RenderParagraph>(find.text(label));
+        expect(text.text.style?.color, isNot(background), reason: label);
+      }
+    });
+  }
 
   test('a choice switches off every spelling it covers', () {
     final prefs = Preferences.fromRow({
