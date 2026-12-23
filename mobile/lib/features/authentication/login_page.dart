@@ -1,29 +1,9 @@
-import 'dart:convert';
-import 'dart:io';
-
-import '../../core/config.dart';
-import 'access.dart';
-import 'recovery.dart';
-import '../../app/theme.dart';
-
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class Vault extends LocalStorage {
-  final storage = const FlutterSecureStorage();
-  @override
-  Future<void> initialize() async {}
-  @override
-  Future<bool> hasAccessToken() => storage.containsKey(key: 'session');
-  @override
-  Future<String?> accessToken() => storage.read(key: 'session');
-  @override
-  Future<void> persistSession(String persistSessionString) =>
-      storage.write(key: 'session', value: persistSessionString);
-  @override
-  Future<void> removePersistedSession() => storage.delete(key: 'session');
-}
+import '../../app/theme.dart';
+import 'auth_links.dart';
+import 'google_provider.dart';
 
 class Login extends StatefulWidget {
   final SupabaseClient client;
@@ -36,29 +16,6 @@ class _Login extends State<Login> {
   String email = '', password = '', error = '';
   bool busy = false, signup = false;
   String notice = '';
-  Future<bool> googleAvailable() async {
-    const storage = FlutterSecureStorage();
-    final url = await storage.read(key: 'endpoint') ?? '';
-    final key = await storage.read(key: 'public') ?? '';
-    if (!validConfig(url, key)) return false;
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 8);
-    try {
-      final req = await http.getUrl(Uri.parse('$url/auth/v1/settings'));
-      req.followRedirects = false;
-      req.headers.set('apikey', key);
-      final response = await req.close().timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) {
-        throw const HttpException('Provider status unavailable');
-      }
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 10));
-      return jsonDecode(body)['external']['google'] == true;
-    } finally {
-      http.close(force: true);
-    }
-  }
 
   Future<void> google() async {
     setState(() {
@@ -68,8 +25,7 @@ class _Login extends State<Login> {
     });
     try {
       if (!await googleAvailable()) {
-        error =
-            'Google sign-in is awaiting setup by the owner. Use email for now.';
+        error = 'Google sign-in is temporarily unavailable. Use email instead.';
         return;
       }
       if (!mounted) return;
@@ -85,7 +41,39 @@ class _Login extends State<Login> {
     }
   }
 
+  Future<void> requestReset() async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
+    if (!email.trim().contains('@')) {
+      setState(() {
+        notice = '';
+        error = 'Enter your email above to request a reset link.';
+      });
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = '';
+      notice = '';
+    });
+    try {
+      await widget.client.auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: authCallback,
+      );
+      notice =
+          'If your email is registered, open the reset link on this phone.';
+    } catch (_) {
+      error =
+          'Could not send a reset link. Check the address or try again later.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit() async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       busy = true;
       error = '';
@@ -105,7 +93,7 @@ class _Login extends State<Login> {
         if (result.session == null) {
           signup = false;
           visible = false;
-          notice = 'Check your email for a confirmation link. Feed access requires owner approval.';
+          notice = 'Check your email to finish signing up.';
         }
         return;
       }
@@ -113,6 +101,20 @@ class _Login extends State<Login> {
         email: email.trim(),
         password: password,
       );
+    } on AuthException catch (e) {
+      error = switch (e.code) {
+        'user_already_exists' ||
+        'email_exists' => 'This email is already registered. Sign in instead.',
+        'weak_password' =>
+          'Use a stronger password with at least 12 characters.',
+        'over_request_rate_limit' ||
+        'over_email_send_rate_limit' => 'Too many requests. Try again later.',
+        'email_not_confirmed' => 'Confirm your email before signing in.',
+        _ =>
+          signup
+              ? 'Could not create an account. Check your email and password.'
+              : 'Check your email and password and try again.',
+      };
     } catch (_) {
       error = signup
           ? 'Could not create an account. Check the email address or try later.'
@@ -159,8 +161,8 @@ class _Login extends State<Login> {
                             const SizedBox(height: 12),
                             Text(
                               signup
-                                  ? 'The owner reviews new accounts before granting access.'
-                                  : 'Sign in to your private job feed.',
+                                  ? 'Sign up with email or Google.'
+                                  : 'Sign in to see your jobs.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontSize: 17,
                               ),
@@ -237,13 +239,6 @@ class _Login extends State<Login> {
                               ),
                             const SizedBox(height: 30),
                             FilledButton(
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(64, 54),
-                                textStyle: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                               onPressed: busy ? null : submit,
                               child: Text(
                                 busy
@@ -255,12 +250,6 @@ class _Login extends State<Login> {
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(64, 52),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
                               onPressed: busy ? null : google,
                               child: const Text('Continue with Google'),
                             ),
@@ -281,27 +270,7 @@ class _Login extends State<Login> {
                             ),
                             if (!signup)
                               TextButton(
-                                onPressed: busy
-                                    ? null
-                                    : () async {
-                                        final ok = await Navigator.push<bool>(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                Recovery(email.trim()),
-                                          ),
-                                        );
-                                        if (context.mounted && ok == true) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'Password updated. Sign in with your new password.',
-                                                  ),
-                                                ),
-                                              );
-                                        }
-                                      },
+                                onPressed: busy ? null : requestReset,
                                 child: const Text('Forgot password?'),
                               ),
                           ],
