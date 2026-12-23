@@ -6,4 +6,4 @@
 * Free quota monitoring depends on accurate operator input. Collection is independent of the phone but requires an online worker. No cost or uptime guarantees from third parties. No release claim until the external tests and native dependency review are complete.
 * Future work includes authorized employer feeds, additional source-specific mapping and tests, improved location and salary normalization, broader device tests and additional résumé formats and historical analytics. Current matching uses pasted text and literal skill mentions. Insights sample at most 100 recent active listings.
 
-* Google sign-in is enabled in the hosted project, but the full consent flow has not been verified on a phone. Default Supabase email delivery is team-only, so confirmation and reset emails for other people require suitable SMTP. Any confirmed account can read the feed.
+* Google sign-in works on the Pixel 7a for the existing account. Joining with a different Google account has not been verified. Default Supabase email delivery is team-only, so confirmation and reset emails for other people require suitable SMTP. Any confirmed account can read the feed.

@@ -104,4 +104,5 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 
 ## Account documentation · 2026-12-24
 - [x] Replaced the retired owner approval and recovery steps in the README and setup, security, schema, maintenance and troubleshooting guides. Corrected how to revoke access after migration 007.
-- [ ] Verify Google sign-in and a password reset link on the Pixel 7a.
+- [x] Confirmed Google sign-in on the Pixel 7a from the server session and the phone's activity log: the browser returned to the app and the feed loaded.
+- [ ] Verify joining with a second Google account, and a password reset link on the Pixel 7a.
