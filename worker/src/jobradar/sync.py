@@ -43,6 +43,11 @@ def due_sources(db):
                 LIMIT["open_after"],
             ),
         ).fetchone()
+        if c.get("apply_hosts"):
+            db.execute(
+                "update sources set apply_hosts=%s where id=%s",
+                (c["apply_hosts"], row["id"]),
+            )
         if (
             row["due"]
             and row["base_url"] == c["url"]

@@ -92,3 +92,26 @@ do $$begin
  then raise exception 'account changes not propagated'; end if;
 end$$;
 rollback;
+
+-- Approved hosts reach members only, without exposing source configuration.
+begin;
+insert into sources(name,base_url,enabled,compliance_status,apply_hosts) values
+ ('hosts approved','https://api.example.org/jobs?q=x',true,'APPROVED','{apply.example.org}'),
+ ('hosts pending','https://pending.example.org/',false,'PENDING','{}');
+set local role authenticated;
+do $$begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ if (select array_agg(h order by h) from approved_hosts() h)<>array['api.example.org','apply.example.org'] then
+  raise exception 'wrong hosts';
+ end if;
+ begin perform apply_hosts from sources; raise exception 'source configuration exposed';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000000ff',true);
+ if exists(select from approved_hosts()) then raise exception 'hosts visible to non-member'; end if;
+end$$;
+set local role anon;
+do $$begin
+ begin perform approved_hosts(); raise exception 'anonymous hosts';
+ exception when insufficient_privilege then null; end;
+end$$;
+rollback;
