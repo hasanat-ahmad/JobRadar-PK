@@ -193,6 +193,10 @@ class _FormState extends State<_Form> {
       }.entries)
         FilterChip(
           label: Text(label),
+          // Unlike ChoiceChip, this ignores the theme's selected text style.
+          labelStyle: values.any(current.contains)
+              ? ChipTheme.of(context).secondaryLabelStyle
+              : null,
           selected: values.any(current.contains),
           onSelected: (_) => edit(draft.toggle(rule, values)),
         ),

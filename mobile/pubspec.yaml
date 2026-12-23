@@ -1,7 +1,7 @@
 name: jobradar
 description: "Personal Pakistan job radar."
 publish_to: 'none'
-version: 1.6.0+8
+version: 1.6.1+9
 
 environment:
   sdk: ^3.14.3

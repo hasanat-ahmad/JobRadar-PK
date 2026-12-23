@@ -93,7 +93,7 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Confirmed migration 007 on the hosted project and applied 008 after a private backup. Members receive the two approved hosts; unknown accounts receive none.
 - [x] Installed 1.6.0 on the Pixel 7a, signed with the debug key to match the installed app. Verified session restoration and the live Jobs screen.
 - [x] Opened Jobs, job details, filters, Saved, Applied and Settings on the Pixel 7a. Saved and Applied were empty. Added README screenshots.
-- [ ] Fix the unreadable label on selected alert choices in Settings, where the text and background are the same color.
+- [x] Fixed unreadable labels on selected alert choices in Settings, with a test in both themes. Installed 1.6.1 on the Pixel 7a and confirmed the labels. 49 Flutter tests pass.
 - [ ] Check the progress bar on the Pixel 7a with a tracked job.
 
 ## Late sources · 2026-12-23
