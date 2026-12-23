@@ -85,3 +85,9 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Run locked offline worker and operator tests, Ruff, Mypy and Bandit in a clean clone.
 - [ ] Verify live collection and complete PostgreSQL integration tests on a suitable host. The cloud worker could not resolve the provider hostname and has no PostgreSQL server tools.
 - [ ] Run Flutter checks and wireless device acceptance on the Pixel 7a. Complete Google OAuth, external confirmation email, recovery and physical FCM delivery only after the necessary account/device setup. Direct company crawling remains pending source permission.
+
+## Code organization and redesign · 2026-12-23
+- [x] Split the worker's database, source and pipeline modules by responsibility, and separated app startup, authentication and source health in Flutter. Worker, PostgreSQL and Flutter tests pass locally.
+- [x] Implemented the selected Paper design with an application progress bar and four tabs. The owner approved four tabs in place of the five in the specification. Replaced untyped row maps with typed models and repositories.
+- [x] Added stage filters, stop tracking, choice-based filters and in-place list updates. Added migration 008 for approved link hosts, verified in disposable PostgreSQL.
+- [ ] Apply migrations 007 and 008 to the hosted project, build the signed 1.6.0 release and verify it on the Pixel 7a.

@@ -1,4 +1,9 @@
 # Unreleased
+## 1.6.0 · Paper
+New black and white design with light and dark themes and four tabs; Discover merged into Jobs. Applications have a progress bar, stage tabs and an option to stop tracking. Filters and alert preferences are choices instead of typed codes. Saving or opening a job no longer reloads the list. Migration 008 lets the app open links for newly approved sources without an update. Schibsted Grotesk is bundled under the SIL Open Font License.
+
+Reorganized the worker into focused modules and the app into feature folders. No intended behavior change, except that a failed project connection keeps the values already typed.
+
 Harden source adapters and notification delivery, add daily iOS, React Native, AI Engineer and Data Science searches under the existing request budget, improve explicit Pakistan location matching, and serialize private scheduler runs. Live provider and physical-device verification remain pending.
 
 # 1.4.0 · 2026-12-22

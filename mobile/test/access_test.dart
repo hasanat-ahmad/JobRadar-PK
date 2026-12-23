@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:jobradar/features/authentication/access.dart';
+
+import 'package:jobradar/features/authentication/auth_links.dart';
 
 void main() {
   test('only the exact app callback with one PKCE code is accepted', () {
@@ -16,25 +16,5 @@ void main() {
     ]) {
       expect(callbackCode(Uri.parse(bad)), isNull);
     }
-  });
-  testWidgets('pending user can retry or sign out without viewing jobs', (
-    t,
-  ) async {
-    var retried = false, loggedOut = false;
-    await t.pumpWidget(
-      MaterialApp(
-        home: PendingAccess(
-          'test account',
-          false,
-          () => retried = true,
-          () => loggedOut = true,
-        ),
-      ),
-    );
-    expect(find.text('Awaiting approval'), findsOneWidget);
-    expect(find.text('Jobs'), findsNothing);
-    await t.tap(find.text('Check access'));
-    await t.tap(find.text('Sign out'));
-    expect(retried && loggedOut, isTrue);
   });
 }

@@ -4,9 +4,14 @@ An Android and iOS app for one user, with a private job feed for mobile engineer
 
 **Private deployment active.** The configured Android release opens directly to sign-in. Its public client configuration is supplied at build time. A fresh build without these values opens a connection screen. Use a dedicated Free project with migrations and an authorized account. Never enter a database password or service key in the app. The collector runs on the operator's Mac, independent of the phone.
 
-## Using Inbox
+## Using the app
 
-Search Home by title, company or skill. Submit with the keyboard or the magnifying glass. Choose Mobile or AI/ML to narrow the results. Roles matching both appear in either category. Counts show all active jobs before search filters. Tap the sync status for the daily totals and source health. Pull down to refresh. Discover has advanced sorting, and each underlined source credit opens the provider page.
+Four tabs: **Jobs**, **Saved**, **Applied** and **Settings**.
+
+- **Jobs** lists active roles, newest first. Choose Mobile or AI/ML, search by title, company or skill, or open the filters to narrow and sort. Roles matching both fields appear in either. Pull down to refresh. A red line appears when a source is behind.
+- Tap a job for its details. **Track** starts an application, and the progress bar follows it: To apply, Applied, Test, Interview, Offer. Move it forward in one tap, or choose **Edit** to add private notes, close it or stop tracking. Stopping deletes the notes.
+- **Applied** groups applications by stage.
+- The underlined name on each listing opens the provider's page.
 
 ## Accounts
 
@@ -18,7 +23,7 @@ In **Settings → Change password**, enter the current password and choose a dif
 
 - Open a job with detected skills and tap **Compare skills**. Paste text to see matched and missing terms. The app clears the input after comparing locally.
 - **Settings → Job insights** summarizes up to 100 recent active listings. Employer and location counts describe this feed only.
-- **Settings → Notify on this device** requests Android permission when you save. A successful registration is confirmed after token storage. Only new matching jobs trigger alerts.
+- **Settings → Notify on this phone** requests Android permission when you save. Only new matching jobs trigger alerts.
 - **Forgot password?** uses an [owner-issued recovery code](docs/DEPLOYMENT.md#owner-assisted-password-recovery).
 
 ## Start here
@@ -34,7 +39,7 @@ scripts/check.sh
 ```
 
 4. Follow [deployment](docs/DEPLOYMENT.md) to connect the database, run the worker and install the Android build. The signed APK is at `mobile/build/app/outputs/flutter-apk/app-release.apk`. Desktop and web app targets are disabled. A Mac can still host the worker and build tools.
-5. Use Discover to search or filter. Open a job to see its source, match reasons, dates and private application notes. An Apply action opens the source in a browser. No applications are submitted by JobRadar.
+5. The Apply button opens the source in a browser. No applications are submitted by JobRadar.
 
 The live check found Pakistan-eligible jobs on Himalayas. It does not establish that every employer is Pakistani. Remote OK and Arbeitnow returned no matches during this sample. Company access requires independent permission. [Limitations](docs/KNOWN_LIMITATIONS.md) and [progress](docs/IMPLEMENTATION_PLAN.md) distinguish tested behavior from manual gates.
 

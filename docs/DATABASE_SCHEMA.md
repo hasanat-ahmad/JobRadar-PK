@@ -24,5 +24,8 @@ A unique canonical URL and (source_id, external_job_id) bind job identity. New-j
 
 The worker prunes run logs after 30 days, pending URLs and inactive tokens after 60 days and events after 30 days. Unreferenced expired listings are removed after 90 days or on the next cleanup for Himalayas. Tracked rows retain a minimal reference and lose detailed descriptions and salaries. Expired Himalayas records are hidden immediately from client queries, including Saved and Applications. Use encrypted private backups for notes.
 
+## Approved link hosts
+Migration 008 adds sources.apply_hosts and the approved_hosts function. Members receive only the host names of enabled, approved sources. Endpoints and apply_hosts stay private. The app adds these to its built-in list and still accepts only plain HTTPS links.
+
 ## Feed ownership
 Migration 006 adds radar.owners. Each owner must be a member, and removal of the membership cascades to the owner row. There is no client write grant on either table. The authenticated is_feed_owner function checks only the caller. The owner-only pending_accounts function returns up to 50 confirmed, non-anonymous applicant UUIDs and email addresses, oldest first. The approve_account function checks the owner role again and grants membership only when both reviewed identifiers still match a confirmed account. New members receive no owner permissions. No approval changes saved jobs, preferences or private notes.
