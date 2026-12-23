@@ -1,5 +1,6 @@
-insert into auth.users values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
-insert into radar.members select id from auth.users;
+insert into auth.users(id,email,email_confirmed_at) values
+ ('00000000-0000-4000-8000-000000000001','one@example.org',now()),
+ ('00000000-0000-4000-8000-000000000002','two@example.org',now());
 set role anon;
 do $$begin
  begin perform * from jobs; raise exception 'anonymous read'; exception when insufficient_privilege then null; end;
@@ -51,65 +52,43 @@ do $$begin
 end $$;
 reset role;
 
--- Signing up must grant no job access until an operator approves the UUID.
+-- No privileged registration step, no approval API and no shared private data.
 begin;
-insert into auth.users values ('00000000-0000-4000-8000-000000000003');
-set local role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
-do $$begin
- if public.authorized() or exists(select from sources) or exists(select from listings)
-    or exists(select from user_preferences) then raise exception 'Pending account access'; end if;
- begin insert into radar.members values(auth.uid()); raise exception 'Self approval';
- exception when insufficient_privilege then null; end;
- begin insert into saved_jobs(job_id) values(gen_random_uuid()); raise exception 'Pending write';
- exception when insufficient_privilege then null; end;
-end$$;
-reset role;
-insert into radar.members values ('00000000-0000-4000-8000-000000000003');
-set local role authenticated;
-do $$begin
- if not public.authorized() then raise exception 'Approved user locked out'; end if;
- if exists(select from user_preferences) then raise exception 'Another user preferences exposed'; end if;
-end$$;
-rollback;
-
-begin;
-insert into radar.owners values ('00000000-0000-4000-8000-000000000001');
 insert into auth.users(id,email,email_confirmed_at,deleted_at,is_anonymous) values
- ('00000000-0000-4000-8000-000000000003','candidate@example.org',now(),null,false),
+ ('00000000-0000-4000-8000-000000000003','signup@example.org',now(),null,false),
  ('00000000-0000-4000-8000-000000000004','pending@example.org',null,null,false),
  ('00000000-0000-4000-8000-000000000005','deleted@example.org',now(),now(),false),
  ('00000000-0000-4000-8000-000000000006','anonymous@example.org',now(),null,true);
-set local role anon;
 do $$begin
- begin perform public.pending_accounts(); raise exception 'anonymous disclosure';
- exception when insufficient_privilege then null; end;
+ if to_regprocedure('public.pending_accounts()') is not null or
+    to_regprocedure('public.approve_account(uuid,text)') is not null then
+    raise exception 'obsolete approval functions still accessible';
+ end if;
+ if (select count(*) from radar.members)<>3 then raise exception 'incorrect auto enrollment'; end if;
 end$$;
 set local role authenticated;
 do $$
 declare uid uuid;
 begin
- foreach uid in array array['00000000-0000-4000-8000-000000000002'::uuid,'00000000-0000-4000-8000-000000000003'::uuid] loop
+ foreach uid in array array['00000000-0000-4000-8000-000000000004'::uuid,'00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000006'] loop
   perform set_config('request.jwt.claim.sub',uid::text,true);
-  if public.is_feed_owner() then raise exception 'unexpected owner'; end if;
-  begin perform public.pending_accounts(); raise exception 'member disclosure';
-  exception when insufficient_privilege then null; end;
-  begin perform public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org'); raise exception 'unauthorized approval';
-  exception when insufficient_privilege then null; end;
-  begin insert into radar.owners values(uid); raise exception 'owner escalation';
+  if public.authorized() then raise exception 'invalid account'; end if;
+  begin insert into user_preferences(user_id) values(uid); raise exception 'unauthorized write';
   exception when insufficient_privilege then null; end;
  end loop;
- perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
- if (select count(*) from public.pending_accounts())<>1 then raise exception 'wrong eligibility'; end if;
- if public.approve_account('00000000-0000-4000-8000-000000000003','changed@example.org')
- or public.approve_account('00000000-0000-4000-8000-000000000004','pending@example.org')
- or public.approve_account('00000000-0000-4000-8000-000000000005','deleted@example.org')
- or public.approve_account('00000000-0000-4000-8000-000000000006','anonymous@example.org')
- then raise exception 'wrong account approved'; end if;
- if not public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org') then raise exception 'approval failed'; end if;
- if public.approve_account('00000000-0000-4000-8000-000000000003','candidate@example.org') then raise exception 'duplicate approval'; end if;
- if exists(select from public.pending_accounts()) then raise exception 'approved account still listed'; end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
- if not public.authorized() or public.is_feed_owner() then raise exception 'incorrect approval scope'; end if;
+ if not public.authorized() then raise exception 'signup blocked'; end if;
+ if exists(select from user_preferences) then raise exception 'cross-user leak'; end if;
+ insert into user_preferences(user_id) values(auth.uid());
+ begin insert into radar.members values(auth.uid()); raise exception 'unauthorized grant';
+ exception when insufficient_privilege then null; end;
+end$$;
+reset role;
+update auth.users set email_confirmed_at=now() where email='pending@example.org';
+update auth.users set deleted_at=now() where email='signup@example.org';
+do $$begin
+ if not exists(select from radar.members where user_id='00000000-0000-4000-8000-000000000004') or
+ exists(select from radar.members where user_id='00000000-0000-4000-8000-000000000003')
+ then raise exception 'account changes not propagated'; end if;
 end$$;
 rollback;
