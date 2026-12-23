@@ -1,34 +1,67 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../features/jobs/data/store.dart';
-import '../features/jobs/domain/jobs.dart';
-import '../features/jobs/presentation/list.dart';
-import '../features/applications/details.dart';
-import '../features/dashboard/home.dart';
-import '../features/settings/settings.dart';
+import '../core/links.dart';
+import '../features/authentication/change_password_page.dart';
+import '../features/insights/insights_page.dart';
+import '../features/jobs/domain/job_query.dart';
+import '../features/jobs/presentation/details_page.dart';
+import '../features/jobs/presentation/jobs_page.dart';
 import '../features/notifications/push.dart';
+import '../features/settings/settings_page.dart';
+import '../features/sources/source_health_page.dart';
+import 'services.dart';
 
-const names = ['Home', 'Discover', 'Saved', 'Applications', 'Settings'];
-const icons = [
-  Icons.home_outlined,
-  Icons.search,
-  Icons.bookmark_outline,
-  Icons.work_outline,
-  Icons.tune,
-];
-
+/// The signed-in app: four tabs that keep their place, plus full-screen pages.
 class Workspace extends StatefulWidget {
-  final Store store;
+  final Services services;
   final ValueChanged<ThemeMode> theme;
-  const Workspace(this.store, this.theme, {super.key});
+  const Workspace(this.services, this.theme, {super.key});
   @override
   State<Workspace> createState() => _Workspace();
 }
 
 class _Workspace extends State<Workspace> {
   final messenger = GlobalKey<ScaffoldMessengerState>();
-  late final Push push = Push(widget.store.client, (path, foreground) {
+  late final services = widget.services;
+  late final push = Push(services.client, onNotification);
+  late final router = GoRouter(
+    initialLocation: '/jobs',
+    overridePlatformDefaultLocation: true,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => TabFrame(shell),
+        branches: [
+          for (final (path, page) in [
+            ('/jobs', JobsPage(services, JobList.all)),
+            ('/saved', JobsPage(services, JobList.saved)),
+            ('/applied', JobsPage(services, JobList.applied)),
+            ('/settings', SettingsPage(services, push, widget.theme)),
+          ])
+            StatefulShellBranch(
+              routes: [GoRoute(path: path, builder: (_, _) => page)],
+            ),
+        ],
+      ),
+      GoRoute(
+        path: '/job/:id',
+        redirect: (_, s) =>
+            jobPath(s.pathParameters['id']) == null ? '/jobs' : null,
+        builder: (_, s) => DetailsPage(services.jobs, s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/sources',
+        builder: (_, _) => SourceHealthPage(services.sources),
+      ),
+      GoRoute(path: '/insights', builder: (_, _) => InsightsPage(services)),
+      GoRoute(
+        path: '/password',
+        builder: (_, _) => ChangePassword(services.account),
+      ),
+    ],
+  );
+
+  void onNotification(String path, bool foreground) {
     if (!mounted) return;
     if (!foreground) {
       router.push(path);
@@ -44,72 +77,25 @@ class _Workspace extends State<Workspace> {
             : SnackBarAction(label: 'View', onPressed: () => router.push(path)),
       ),
     );
-  });
-  late final GoRouter router = GoRouter(
-    initialLocation: '/0',
-    overridePlatformDefaultLocation: true,
-    routes: [
-      GoRoute(path: '/sources', builder: (_, _) => Sources(widget.store)),
-      GoRoute(
-        path: '/job/:id',
-        redirect: (_, s) =>
-            jobPath(s.pathParameters['id']) == null ? '/0' : null,
-        builder: (_, s) => Details(widget.store, s.pathParameters['id']!),
-      ),
-      for (int i = 0; i < 5; i++)
-        GoRoute(
-          path: '/$i',
-          builder: (context, s) => Scaffold(
-            appBar: i == 0 ? null : AppBar(title: Text(names[i])),
-            body: SafeArea(
-              bottom: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: i == 4
-                      ? Settings(widget.store, push, widget.theme)
-                      : Listings(widget.store, i, key: ValueKey(i)),
-                ),
-              ),
-            ),
-            bottomNavigationBar: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Theme.of(context).dividerColor),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: NavigationBar(
-                  selectedIndex: i,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                  onDestinationSelected: (n) => context.go('/$n'),
-                  destinations: [
-                    for (int k = 0; k < 5; k++)
-                      NavigationDestination(
-                        icon: Icon(icons[k]),
-                        label: names[k],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
+  }
+
   @override
   void initState() {
     super.initState();
     restore();
+    services.sources
+        .approvedHosts()
+        .then(approveHosts)
+        // The built-in hosts keep working without this list.
+        .catchError((Object _) {});
   }
 
   Future<void> restore() async {
     try {
-      final r = await widget.store.preferences();
+      final saved = await services.account.preferences();
       if (!mounted) return;
-      widget.theme(ThemeMode.values.byName(r['theme'] ?? 'system'));
-      if (r['notification_enabled'] == true) await push.enable();
+      widget.theme(ThemeMode.values.byName(saved.theme));
+      if (saved.notify) await push.enable();
     } catch (_) {
       messenger.currentState?.showSnackBar(
         const SnackBar(
@@ -131,4 +117,90 @@ class _Workspace extends State<Workspace> {
     key: messenger,
     child: Router.withConfig(config: router),
   );
+}
+
+class TabFrame extends StatelessWidget {
+  final StatefulNavigationShell shell;
+  const TabFrame(this.shell, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: shell,
+        ),
+      ),
+    ),
+    bottomNavigationBar: TabBarText(
+      selected: shell.currentIndex,
+      // Tapping the open tab again returns it to its first page.
+      onSelect: (i) =>
+          shell.goBranch(i, initialLocation: i == shell.currentIndex),
+    ),
+  );
+}
+
+/// Bottom navigation in words only.
+class TabBarText extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onSelect;
+  const TabBarText({required this.selected, required this.onSelect, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              for (final (i, name) in const [
+                'Jobs',
+                'Saved',
+                'Applied',
+                'Settings',
+              ].indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == selected,
+                    child: InkWell(
+                      onTap: () => onSelect(i),
+                      child: Container(
+                        height: 64,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: i == selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                              color: i == selected
+                                  ? colors.onSurface
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
