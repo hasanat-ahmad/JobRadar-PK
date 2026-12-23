@@ -1,0 +1,217 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/services.dart';
+import '../../core/widgets.dart';
+import '../jobs/domain/job.dart';
+import '../notifications/push.dart';
+import 'preferences.dart';
+
+class SettingsPage extends StatelessWidget {
+  final Services services;
+  final Push push;
+  final ValueChanged<ThemeMode> theme;
+  const SettingsPage(this.services, this.push, this.theme, {super.key});
+  @override
+  Widget build(BuildContext context) => Fetch(
+    services.account.preferences,
+    (saved) => _Form(services, push, theme, saved),
+  );
+}
+
+class _Form extends StatefulWidget {
+  final Services services;
+  final Push push;
+  final ValueChanged<ThemeMode> theme;
+  final Preferences saved;
+  const _Form(this.services, this.push, this.theme, this.saved);
+  @override
+  State<_Form> createState() => _FormState();
+}
+
+class _FormState extends State<_Form> {
+  late Preferences saved = widget.saved, draft = widget.saved;
+  bool saving = false;
+
+  void edit(Preferences next) => setState(() => draft = next);
+
+  Future<void> save() async {
+    if (saving) return;
+    setState(() => saving = true);
+    final next = draft;
+    try {
+      if (next.notify != saved.notify) {
+        await (next.notify ? widget.push.enable() : widget.push.revoke());
+      }
+      await widget.services.account.savePreferences(next);
+      saved = next;
+      if (!mounted) return;
+      widget.theme(ThemeMode.values.byName(next.theme));
+      message(context, 'Preferences saved');
+    } catch (_) {
+      if (mounted) {
+        message(
+          context,
+          next.notify && !saved.notify
+              ? 'Could not turn on alerts. Allow notifications for JobRadar and try again.'
+              : 'Could not save. Check your connection.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> signOut() async {
+    await widget.push.revoke();
+    await widget.services.account.signOut();
+  }
+
+  Future<void> deleteAccount() async {
+    final ok = await confirm(
+      context,
+      title: 'Delete your account?',
+      body: 'Your saved jobs, applications, notes and preferences are deleted permanently.',
+      action: 'Delete',
+    );
+    if (!ok) return;
+    await widget.push.revoke();
+    await widget.services.account.delete();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(gutter(context), 25, gutter(context), 32),
+      children: [
+        Semantics(
+          header: true,
+          child: Text('Settings', style: text.headlineLarge),
+        ),
+        const SizedBox(height: 18),
+        Divider(color: Theme.of(context).colorScheme.onSurface),
+        link('Job insights', '/insights'),
+        link('Source health', '/sources'),
+        ListTile(
+          title: const Text('Change password'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            final changed = await context.push<bool>('/password');
+            if (context.mounted && changed == true) {
+              message(context, 'Password updated');
+            }
+          },
+        ),
+        const Divider(),
+        const SizedBox(height: 32),
+        Text('Appearance', style: text.titleLarge),
+        ChoiceGroup('Theme', [
+          for (final mode in ThemeMode.values)
+            ChoiceChip(
+              label: Text(switch (mode) {
+                ThemeMode.system => 'Same as phone',
+                ThemeMode.light => 'Light',
+                ThemeMode.dark => 'Dark',
+              }),
+              selected: draft.theme == mode.name,
+              onSelected: (_) => edit(draft.copyWith(theme: mode.name)),
+            ),
+        ]),
+        const SizedBox(height: 36),
+        Text('Job alerts', style: text.titleLarge),
+        if (Push.configured) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Notify on this phone'),
+            value: draft.notify,
+            onChanged: (on) => edit(draft.copyWith(notify: on)),
+          ),
+          ChoiceGroup('How often', [
+            for (final (label, daily) in [
+              ('As they arrive', false),
+              ('Once a day', true),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: draft.daily == daily,
+                onSelected: (_) => edit(draft.copyWith(daily: daily)),
+              ),
+          ]),
+        ] else
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Alerts are not available in this build.'),
+          ),
+        const SizedBox(height: 16),
+        const Text(
+          'Choose what to be alerted about. Leave a group empty for any.',
+        ),
+        for (final rule in AlertRule.values)
+          rule.choices.isEmpty ? typedRule(rule) : chosenRule(rule),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: saving ? null : save,
+          child: Text(saving ? 'Saving…' : 'Save preferences'),
+        ),
+        const SizedBox(height: 28),
+        const Divider(),
+        ListTile(
+          title: const Text('Sign out'),
+          onTap: () => guard(context, signOut),
+        ),
+        const Divider(),
+        ListTile(
+          title: const Text('Delete account and data'),
+          textColor: Theme.of(context).colorScheme.error,
+          onTap: () => guard(context, deleteAccount),
+        ),
+      ],
+    );
+  }
+
+  Widget link(String title, String path) => Column(
+    children: [
+      ListTile(
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(path),
+      ),
+      const Divider(),
+    ],
+  );
+
+  Widget chosenRule(AlertRule rule) {
+    final current = draft.rules[rule] ?? const [];
+    final known = rule.choices.values.expand((v) => v).toSet();
+    return ChoiceGroup(rule.label, [
+      for (final MapEntry(key: label, value: values) in {
+        ...rule.choices,
+        // Keep values typed in an older version visible and removable.
+        for (final v in current)
+          if (!known.contains(v)) v: [v],
+      }.entries)
+        FilterChip(
+          label: Text(label),
+          selected: values.any(current.contains),
+          onSelected: (_) => edit(draft.toggle(rule, values)),
+        ),
+    ]);
+  }
+
+  Widget typedRule(AlertRule rule) => Padding(
+    padding: const EdgeInsets.only(top: 24),
+    child: TextFormField(
+      initialValue: draft.rules[rule]?.join(', '),
+      decoration: InputDecoration(labelText: rule.label),
+      onChanged: (v) => edit(
+        draft.copyWith(
+          rules: {
+            ...draft.rules,
+            rule: textList([for (final s in v.split(',')) s.trim()]),
+          },
+        ),
+      ),
+    ),
+  );
+}

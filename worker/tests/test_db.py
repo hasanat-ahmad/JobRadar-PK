@@ -4,8 +4,8 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from jobradar.config import LIMIT, config
-from jobradar.database import expire, save
+from jobradar.config import config
+from jobradar.storage import expire, save
 
 
 @pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
@@ -40,11 +40,11 @@ def test_sync(monkeypatch):
 
     import httpx
 
-    from jobradar.database import sync
     from jobradar.discovery import expand
     from jobradar.notifications import deliver
+    from jobradar.sync import sync
 
-    cfg = config("sources")
+    cfg = [source for source in config("sources") if source["approved"]]
     live = os.environ.get("LIVE_CHECK") == "1"
     if not live:
         raw = dict(
@@ -80,9 +80,7 @@ def test_sync(monkeypatch):
                 "select name,job_count,consecutive_failures from sources where enabled order by name"
             ).fetchall()
         )
-        assert run["sources_succeeded"] == (
-            min(len(cfg), LIMIT["requests"] // LIMIT["per_source"]) if live else 1
-        )
+        assert run["sources_succeeded"] == (len(cfg) if live else 1)
         assert run["jobs_inserted"] > 0
         db.execute("set role authenticated")
         db.execute(
@@ -125,7 +123,7 @@ def test_sync(monkeypatch):
 
 @pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
 def test_snapshot_and_outage():
-    from jobradar.database import record
+    from jobradar.storage import record
 
     with psycopg.connect(row_factory=dict_row, autocommit=True) as db:
         db.execute("set role radar_ingest")
@@ -171,7 +169,7 @@ def test_timeout_keeps_completed_sources(monkeypatch):
     import json
     import subprocess
 
-    from jobradar.database import sync
+    from jobradar.sync import sync
 
     source = config("sources")[0]["name"]
     output = json.dumps(dict(name=source, jobs=[], unchanged=True, total=0))
@@ -193,8 +191,45 @@ def test_timeout_keeps_completed_sources(monkeypatch):
         assert result["sources_succeeded"] == 1
         assert (
             result["sources_failed"]
-            == min(len(config("sources")), LIMIT["requests"] // LIMIT["per_source"]) - 1
+            == sum(source["approved"] for source in config("sources")) - 1
         )
+
+
+@pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")
+def test_due_sources_retry_and_slack():
+    from jobradar.sync import due_sources
+
+    with psycopg.connect(row_factory=dict_row) as db:
+        db.execute("set role radar_ingest")
+        due_sources(db)
+        run = db.execute(
+            "insert into scrape_runs(status) values('RUNNING') returning id"
+        ).fetchone()["id"]
+
+        def due(name, minutes, failures=0, error=None):
+            sid = db.execute(
+                """update sources set last_attempt_at=now()-make_interval(mins=>%s),
+                consecutive_failures=%s where name=%s returning id""",
+                (minutes, failures, name),
+            ).fetchone()["id"]
+            db.execute(
+                """insert into source_run_logs(scrape_run_id,source_id,status,sanitized_error_message)
+                values(%s,%s,%s,%s)""",
+                (run, sid, "FAILED" if error else "OK", error),
+            )
+            return name in due_sources(db)
+
+        two_hourly, daily = "Himalayas ML", "Himalayas iOS"
+        assert due(two_hourly, 119)
+        assert not due(two_hourly, 105)
+        assert not due(daily, 121)
+        assert due(daily, 1439)
+        assert due(daily, 121, 1, "TIMEOUT")
+        assert not due(daily, 60, 1, "TIMEOUT")
+        for refusal in ("RATE_LIMITED", "ACCESS_DENIED"):
+            assert not due(daily, 121, 1, refusal)
+        assert not due(two_hourly, 600, 3, "TIMEOUT")
+        db.rollback()
 
 
 @pytest.mark.skipif(os.getenv("JR_TEST_DB") != "1", reason="requires isolated postgres")

@@ -35,4 +35,20 @@ sequenceDiagram
  N->>DB: Record acceptance or retry
 ```
 
-The Flutter app initializes secure storage before connecting. A membership RPC gates navigation. Security-invoker views apply the caller's RLS. Feed Cubit discards obsolete requests, issues 20-row pages and separates validation errors from retryable failures. Details fetch longer text only on demand.
+The Flutter app initializes secure storage before connecting. Security-invoker views apply the caller's RLS. JobsCubit discards obsolete requests and issues 20-row pages. Saving or tracking a job publishes a change that every open list applies in place. Details fetch longer text only on demand.
+
+## Where the code lives
+Worker, `worker/src/jobradar`:
+
+| Module | Responsibility |
+|---|---|
+| `cli` | Command entry point. `fetch` and `sitemaps` run without database access. |
+| `sync` | One collection run: due sources, isolated fetch, one transaction per source |
+| `sources/` | `base` plus adapters in `boards`, `employers` and `feeds`. Register new kinds in `ADAPTERS`. |
+| `security` | URL checks and the pinned, bounded HTTPS client |
+| `models`, `pipeline`, `classification`, `deduplication` | Validate, clean, classify and match a record |
+| `storage` | Job, source result and lifecycle writes |
+| `database` | Connections, retries and safe error codes |
+| `discovery`, `notifications` | Pending URLs and the FCM outbox sender |
+
+App, `mobile/lib`: `app` holds startup, theme and routing. `core` holds shared helpers, including the list of hosts the app may open in `core/links.dart`. Each folder in `features` owns its pages and logic. Screens receive typed models through `app/services.dart`; only repositories touch database rows.

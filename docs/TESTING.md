@@ -48,3 +48,6 @@ With a real job on the Pixel, synthetic skill text produced a local score and th
 
 ## Collection and notification hardening
 In a clean cloud clone with the locked worker environment: 104 worker tests (excluding the isolated PostgreSQL suite), 9 operator/scheduler tests, Ruff and Mypy passed. Bandit reported no medium or high findings; the additional low XML import finding is serialization only, and parsing still uses defusedxml. Four additional permitted live queries could not resolve the provider host from this environment; real responses, PostgreSQL role tests, Flutter checks, and wireless Pixel verification remain pending. No production settings or credentials were changed.
+
+## Paper redesign
+On 2026-12-23, 47 Flutter tests, 104 worker unit tests, 6 scheduler tests, 5 PostgreSQL tests and the SQL role assertions passed locally. Flutter tests cover in-place updates, pagination, stage filters, tracking, stored preference values and the queries sent to the server. Layout checks run at 320, 360 and 1024 logical pixels, including text at twice the normal size. The screens were reviewed as rendered images with sample data in both themes, not on a phone.

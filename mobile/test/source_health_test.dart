@@ -1,16 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jobradar/features/jobs/domain/source_health.dart';
-import 'package:jobradar/features/jobs/domain/jobs.dart';
+import 'package:jobradar/features/sources/source_health.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 22, 12);
-  RowData source(int minutes, int hoursAgo) => {
-    'enabled': true,
-    'collection_interval': minutes,
-    'last_success_at': now
-        .subtract(Duration(hours: hoursAgo))
-        .toIso8601String(),
-  };
+  JobSource source(int minutes, int hoursAgo) => JobSource(
+    'Feed',
+    interval: minutes,
+    lastSuccess: now.subtract(Duration(hours: hoursAgo)),
+  );
   test('daily feeds stay healthy between runs', () {
     expect(source(1440, 20).healthAt(now), SourceHealth.healthy);
     expect(source(1440, 27).healthAt(now), SourceHealth.overdue);
@@ -22,12 +19,28 @@ void main() {
     expect(source(360, 5).cadence, 'Every 6 hours');
   });
   test('first sync, current failures and disabled sources are distinct', () {
-    final row = source(120, 1)..remove('last_success_at');
-    expect(row.healthAt(now), SourceHealth.waiting);
-    row['consecutive_failures'] = 1;
-    expect(row.healthAt(now), SourceHealth.failed);
-    row['enabled'] = false;
-    expect(row.healthAt(now), SourceHealth.pending);
-    expect(row.healthAt(now).needsAttention, isFalse);
+    expect(
+      const JobSource('Feed', interval: 120).healthAt(now),
+      SourceHealth.waiting,
+    );
+    const failing = JobSource('Feed', interval: 120, failures: 1);
+    expect(failing.healthAt(now), SourceHealth.failed);
+    const disabled = JobSource('Feed', enabled: false, failures: 1);
+    expect(disabled.healthAt(now), SourceHealth.pending);
+    expect(disabled.healthAt(now).needsAttention, isFalse);
+  });
+  test('overview counts enabled sources and the latest success', () {
+    final overview = Overview.from(
+      {'active': 5},
+      [
+        source(120, 1),
+        source(120, 9),
+        const JobSource('Pending', enabled: false),
+      ],
+      now,
+    );
+    expect((overview.active, overview.monitored), (5, 2));
+    expect(overview.needAttention, 1);
+    expect(overview.lastSync, now.subtract(const Duration(hours: 1)));
   });
 }

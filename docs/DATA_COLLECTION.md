@@ -14,7 +14,7 @@ flowchart LR
  E --> I[Discard invalid record and count]
 ```
 
-Network requests use exact ASCII hosts, port 443 only, no proxies, no compressed bodies, TLS validation, peer confirmation and rechecked redirects. Two attempts per source share a 12-request run cap. No browser fallback. A failed source leaves prior jobs intact. Three consecutive failures reduce attempts to daily. Structured errors omit URLs, bodies and credentials.
+Network requests use exact ASCII hosts, port 443 only, no proxies, no compressed bodies, TLS validation, peer confirmation and rechecked redirects. Two attempts per source share a 12-request cap per batch of six sources, with at most two batches per run. Intervals allow ten minutes of slack so a two-hour source is not skipped by the two-hour timer. After a timeout or network failure a source is retried after about two hours; refusals and rate limits wait the full interval. No browser fallback. A failed source leaves prior jobs intact. Three consecutive failures reduce attempts to daily. Structured errors omit URLs, bodies and credentials.
 
 A documented country filter plus an explicit Pakistan entry in locationRestrictions is required on Himalayas. Other adapters use structured location evidence or reviewed employer configuration. Generic worldwide text alone is insufficient. Location eligibility is distinct from employer headquarters. Word-boundary keyword rules prefer the title and fall back to multiple related terms in technical descriptions. Confidence is a rule weight. No ML probabilities. Adjust config/keywords.yaml and run regression tests. Dates without an offset fail validation. Missing fields stay unknown. No currency conversion.
 
