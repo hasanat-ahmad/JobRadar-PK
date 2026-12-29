@@ -55,6 +55,10 @@ class SupabaseJobsRepository implements JobsRepository {
         _ => q.ilike(filter.column, '%$value%'),
       };
     }
+    if (query.sort == JobSort.closing) {
+      // Dates already past would otherwise come first.
+      q = q.or('expires_at.is.null,expires_at.gt.$_now');
+    }
     final rows = await q
         .order(query.sort.column, ascending: query.sort.ascending)
         .order('discovered_at', ascending: false)
@@ -128,5 +132,6 @@ class SupabaseJobsRepository implements JobsRepository {
     return rows.map(Job.fromRow).toList();
   }
 
+  String get _now => DateTime.now().toUtc().toIso8601String();
   String get _user => client.auth.currentUser!.id;
 }
