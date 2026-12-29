@@ -56,7 +56,7 @@ class SupabaseJobsRepository implements JobsRepository {
       };
     }
     final rows = await q
-        .order(query.sort.column, ascending: query.sort == JobSort.junior)
+        .order(query.sort.column, ascending: query.sort.ascending)
         .order('discovered_at', ascending: false)
         .order('id')
         .range(start, start + count - 1);
