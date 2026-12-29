@@ -96,6 +96,16 @@ class FakeJobs implements JobsRepository {
       _change(id, (j) => j.withApplication(application));
 
   @override
+  Future<List<Job>> closing() async {
+    if (offline) throw StateError('offline');
+    return [
+      for (final j in stored)
+        if (j.expiresAt != null && (j.saved || j.application != null))
+          if (j.awaitsApplying) j,
+    ];
+  }
+
+  @override
   Future<List<Job>> sample() async => stored;
 }
 

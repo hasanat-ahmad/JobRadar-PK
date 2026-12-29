@@ -119,6 +119,24 @@ class SupabaseJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<Job>> closing() async {
+    final rows = await client
+        .from('listings')
+        .select()
+        .inFilter('status', ['ACTIVE', 'UNVERIFIED', 'POSSIBLY_EXPIRED'])
+        .gt('expires_at', _now)
+        .or(
+          'application_status.in.(${Stage.toApply.codes.join(',')}),'
+          'and(saved.is.true,application_status.is.null)',
+        )
+        .order('expires_at', ascending: true)
+        .order('id')
+        // iOS keeps at most 64 scheduled notifications.
+        .limit(50);
+    return rows.map(Job.fromRow).toList();
+  }
+
+  @override
   Future<List<Job>> sample() async {
     final rows = await client
         .from('listings')
