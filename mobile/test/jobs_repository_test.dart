@@ -66,6 +66,12 @@ void main() {
     expect(q['order']!.single, startsWith('salary_min.desc.nullslast'));
   });
 
+  test('closing soon leaves out dates already past', () async {
+    final q = await ask(const JobQuery(JobList.saved, sort: JobSort.closing));
+    expect(q['order']!.single, startsWith('expires_at.asc.nullslast'));
+    expect(q['or']!.single, startsWith('(expires_at.is.null,expires_at.gt.20'));
+  });
+
   test('To apply includes entries stored under the older name', () async {
     final q = await ask(
       const JobQuery(JobList.applied, stages: StageGroup.toApply),
