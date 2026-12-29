@@ -72,6 +72,18 @@ void main() {
     expect(q['or']!.single, startsWith('(expires_at.is.null,expires_at.gt.20'));
   });
 
+  test('reminders cover saved jobs not applied to, soonest first', () async {
+    await SupabaseJobsRepository(client).closing();
+    final q = seen.single.queryParametersAll;
+    expect(q['or'], [
+      '(application_status.in.(INTERESTED,SAVED),'
+          'and(saved.is.true,application_status.is.null))',
+    ]);
+    expect(q['expires_at']!.single, startsWith('gt.20'));
+    expect(q['order']!.single, startsWith('expires_at.asc'));
+    expect(q['limit'], ['50']);
+  });
+
   test('To apply includes entries stored under the older name', () async {
     final q = await ask(
       const JobQuery(JobList.applied, stages: StageGroup.toApply),
