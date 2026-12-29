@@ -116,6 +116,23 @@ void main() {
     expect(find.text('Other role'), findsNothing);
   });
 
+  testWidgets('rows show a closing date until the job is applied to', (
+    t,
+  ) async {
+    final soon = DateTime.now().add(const Duration(days: 3));
+    final jobs = FakeJobs([
+      sampleJob(1, expiresAt: soon),
+      sampleJob(
+        2,
+        expiresAt: soon,
+        application: const Application(Stage.applied),
+      ),
+      sampleJob(3, expiresAt: soon.add(const Duration(days: 20))),
+    ]);
+    await open(t, jobs);
+    expect(find.textContaining('closes in 3 days'), findsOneWidget);
+  });
+
   testWidgets('applications filter by stage', (t) async {
     final jobs = FakeJobs([
       sampleJob(1, title: 'One', application: const Application(Stage.applied)),

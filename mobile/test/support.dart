@@ -31,6 +31,7 @@ Job sampleJob(
   String status = 'ACTIVE',
   Application? application,
   List<String> skills = const [],
+  DateTime? expiresAt,
 }) => Job(
   id: jobId(n),
   title: title,
@@ -45,6 +46,7 @@ Job sampleJob(
   saved: saved,
   application: application,
   skills: skills,
+  expiresAt: expiresAt,
 );
 
 /// Behaves like the server for one user, without a network.
