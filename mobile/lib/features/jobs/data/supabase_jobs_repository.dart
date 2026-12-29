@@ -55,8 +55,12 @@ class SupabaseJobsRepository implements JobsRepository {
         _ => q.ilike(filter.column, '%$value%'),
       };
     }
+    if (query.sort == JobSort.closing) {
+      // Dates already past would otherwise come first.
+      q = q.or('expires_at.is.null,expires_at.gt.$_now');
+    }
     final rows = await q
-        .order(query.sort.column, ascending: query.sort == JobSort.junior)
+        .order(query.sort.column, ascending: query.sort.ascending)
         .order('discovered_at', ascending: false)
         .order('id')
         .range(start, start + count - 1);
@@ -115,6 +119,24 @@ class SupabaseJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<Job>> closing() async {
+    final rows = await client
+        .from('listings')
+        .select()
+        .inFilter('status', ['ACTIVE', 'UNVERIFIED', 'POSSIBLY_EXPIRED'])
+        .gt('expires_at', _now)
+        .or(
+          'application_status.in.(${Stage.toApply.codes.join(',')}),'
+          'and(saved.is.true,application_status.is.null)',
+        )
+        .order('expires_at', ascending: true)
+        .order('id')
+        // iOS keeps at most 64 scheduled notifications.
+        .limit(50);
+    return rows.map(Job.fromRow).toList();
+  }
+
+  @override
   Future<List<Job>> sample() async {
     final rows = await client
         .from('listings')
@@ -128,5 +150,6 @@ class SupabaseJobsRepository implements JobsRepository {
     return rows.map(Job.fromRow).toList();
   }
 
+  String get _now => DateTime.now().toUtc().toIso8601String();
   String get _user => client.auth.currentUser!.id;
 }

@@ -8,6 +8,7 @@ import '../features/jobs/domain/job_query.dart';
 import '../features/jobs/presentation/details_page.dart';
 import '../features/jobs/presentation/jobs_page.dart';
 import '../features/notifications/push.dart';
+import '../features/notifications/reminders.dart';
 import '../features/settings/settings_page.dart';
 import '../features/sources/source_health_page.dart';
 import 'services.dart';
@@ -25,7 +26,15 @@ class _Workspace extends State<Workspace> {
   final messenger = GlobalKey<ScaffoldMessengerState>();
   late final services = widget.services;
   late final push = Push(services.client, onNotification);
-  late final router = GoRouter(
+  late final Reminders reminders = Reminders(
+    services.jobs,
+    services.alarms,
+    // Tabs are switched to; a job opens on top.
+    onOpen: (path) =>
+        path.startsWith('/job/') ? router.push(path) : router.go(path),
+  );
+  late final AppLifecycleListener lifecycle;
+  late final GoRouter router = GoRouter(
     initialLocation: '/jobs',
     overridePlatformDefaultLocation: true,
     routes: [
@@ -36,7 +45,10 @@ class _Workspace extends State<Workspace> {
             ('/jobs', JobsPage(services, JobList.all)),
             ('/saved', JobsPage(services, JobList.saved)),
             ('/applied', JobsPage(services, JobList.applied)),
-            ('/settings', SettingsPage(services, push, widget.theme)),
+            (
+              '/settings',
+              SettingsPage(services, push, reminders, widget.theme),
+            ),
           ])
             StatefulShellBranch(
               routes: [GoRoute(path: path, builder: (_, _) => page)],
@@ -82,7 +94,9 @@ class _Workspace extends State<Workspace> {
   @override
   void initState() {
     super.initState();
-    restore();
+    // One permission question at a time.
+    reminders.start(after: restore());
+    lifecycle = AppLifecycleListener(onResume: reminders.refresh);
     services.sources
         .approvedHosts()
         .then(approveHosts)
@@ -108,6 +122,8 @@ class _Workspace extends State<Workspace> {
   @override
   void dispose() {
     push.close();
+    reminders.close();
+    lifecycle.dispose();
     router.dispose();
     super.dispose();
   }

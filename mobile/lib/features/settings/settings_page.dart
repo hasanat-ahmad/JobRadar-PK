@@ -5,32 +5,50 @@ import '../../app/services.dart';
 import '../../core/widgets.dart';
 import '../jobs/domain/job.dart';
 import '../notifications/push.dart';
+import '../notifications/reminders.dart';
 import 'preferences.dart';
 
 class SettingsPage extends StatelessWidget {
   final Services services;
   final Push push;
+  final Reminders reminders;
   final ValueChanged<ThemeMode> theme;
-  const SettingsPage(this.services, this.push, this.theme, {super.key});
+  const SettingsPage(
+    this.services,
+    this.push,
+    this.reminders,
+    this.theme, {
+    super.key,
+  });
   @override
   Widget build(BuildContext context) => Fetch(
-    services.account.preferences,
-    (saved) => _Form(services, push, theme, saved),
+    () async => (await services.account.preferences(), await reminders.isOn()),
+    (saved) => _Form(services, push, reminders, theme, saved.$1, saved.$2),
   );
 }
 
 class _Form extends StatefulWidget {
   final Services services;
   final Push push;
+  final Reminders reminders;
   final ValueChanged<ThemeMode> theme;
   final Preferences saved;
-  const _Form(this.services, this.push, this.theme, this.saved);
+  final bool remind;
+  const _Form(
+    this.services,
+    this.push,
+    this.reminders,
+    this.theme,
+    this.saved,
+    this.remind,
+  );
   @override
   State<_Form> createState() => _FormState();
 }
 
 class _FormState extends State<_Form> {
   late Preferences saved = widget.saved, draft = widget.saved;
+  late bool savedRemind = widget.remind, remind = widget.remind;
   bool saving = false;
 
   void edit(Preferences next) => setState(() => draft = next);
@@ -38,16 +56,24 @@ class _FormState extends State<_Form> {
   Future<void> save() async {
     if (saving) return;
     setState(() => saving = true);
-    final next = draft;
+    final next = draft, nextRemind = remind;
     try {
       if (next.notify != saved.notify) {
         await (next.notify ? widget.push.enable() : widget.push.revoke());
       }
       await widget.services.account.savePreferences(next);
       saved = next;
+      if (mounted) widget.theme(ThemeMode.values.byName(next.theme));
+      var allowed = true;
+      if (nextRemind != savedRemind) {
+        allowed = await widget.reminders.turn(on: nextRemind);
+        savedRemind = nextRemind;
+      }
       if (!mounted) return;
-      widget.theme(ThemeMode.values.byName(next.theme));
-      message(context, 'Preferences saved');
+      message(
+        context,
+        allowed ? 'Preferences saved' : 'Saved. To get reminders, allow notifications for JobRadar in your phone settings.',
+      );
     } catch (_) {
       if (mounted) {
         message(
@@ -64,6 +90,7 @@ class _FormState extends State<_Form> {
 
   Future<void> signOut() async {
     await widget.push.revoke();
+    await widget.reminders.clear();
     await widget.services.account.signOut();
   }
 
@@ -76,6 +103,7 @@ class _FormState extends State<_Form> {
     );
     if (!ok) return;
     await widget.push.revoke();
+    await widget.reminders.clear();
     await widget.services.account.delete();
   }
 
@@ -118,6 +146,17 @@ class _FormState extends State<_Form> {
               onSelected: (_) => edit(draft.copyWith(theme: mode.name)),
             ),
         ]),
+        const SizedBox(height: 36),
+        Text('Reminders', style: text.titleLarge),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Remind me before jobs close'),
+          subtitle: const Text(
+            'Two days before, for jobs you saved or marked To apply.',
+          ),
+          value: remind,
+          onChanged: (on) => setState(() => remind = on),
+        ),
         const SizedBox(height: 36),
         Text('Job alerts', style: text.titleLarge),
         if (Push.configured) ...[

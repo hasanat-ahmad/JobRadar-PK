@@ -19,6 +19,8 @@ Four tabs: **Jobs**, **Saved**, **Applied** and **Settings**.
 - **Jobs** lists active roles, newest first. Choose Mobile or AI/ML, search by title, company or skill, or open the filters to narrow and sort. Roles matching both fields appear in either. Pull down to refresh. A red line appears when a source is behind.
 - Tap a job for its details. **Track** starts an application, and the progress bar follows it: To apply, Applied, Test, Interview, Offer. Move it forward in one tap, or choose **Edit** to add private notes, close it or stop tracking. Stopping deletes the notes.
 - **Applied** groups applications by stage.
+- Jobs closing within a week show how long is left. Choose **Closing soon** in the filters to sort by closing date.
+- The phone reminds you two days before a job you saved or marked To apply closes, or the day before if you save it later than that. Reminders arrive between 10:00 and 11:00, even offline. Switch them off under **Settings → Remind me before jobs close**.
 - The underlined name on each listing opens the provider's page.
 
 ## Accounts

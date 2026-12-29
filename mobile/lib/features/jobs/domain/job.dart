@@ -59,6 +59,10 @@ class Job {
     application: Application.fromRow(r),
   );
 
+  /// Whether a closing date still matters to the user.
+  bool get awaitsApplying =>
+      application == null || application!.stage == Stage.toApply;
+
   bool get active => status == 'ACTIVE';
 
   /// Null while the job is open.

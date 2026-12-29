@@ -19,12 +19,14 @@ class JobRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final application = job.application;
+    final now = DateTime.now();
     final details = [
       job.company,
       ?(application?.stage.label ?? job.experience ?? job.workMode)
           ?.toLowerCase(),
       ?job.closedLabel,
-      elapsedLabel(job.discoveredAt, DateTime.now()),
+      elapsedLabel(job.discoveredAt, now),
+      if (job.active && job.awaitsApplying) ?closesLabel(job.expiresAt, now),
     ].where((s) => s.isNotEmpty).join(', ');
     return DecoratedBox(
       decoration: BoxDecoration(

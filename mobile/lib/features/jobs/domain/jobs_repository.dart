@@ -22,6 +22,9 @@ abstract interface class JobsRepository {
   /// Null stops tracking and deletes the private notes.
   Future<void> setApplication(String id, Application? application);
 
+  /// Open jobs the user saved or means to apply to, soonest closing first.
+  Future<List<Job>> closing();
+
   /// Recent active jobs for the insights page.
   Future<List<Job>> sample();
 }

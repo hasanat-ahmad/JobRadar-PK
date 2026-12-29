@@ -19,6 +19,25 @@ String stamp(DateTime? time) {
   return '${dateLabel(t)}, ${two(t.hour)}:${two(t.minute)}';
 }
 
+/// Calendar days from [now] until [time], in the phone's time zone.
+int _daysUntil(DateTime time, DateTime now) {
+  // UTC midnights keep every day 24 hours long across clock changes.
+  DateTime day(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+  return day(time.toLocal()).difference(day(now.toLocal())).inDays;
+}
+
+/// For example "closes in 3 days". Null when that is over a week away, has
+/// passed or is unknown.
+String? closesLabel(DateTime? time, DateTime now) {
+  if (time == null || !time.isAfter(now)) return null;
+  return switch (_daysUntil(time, now)) {
+    0 => 'closes today',
+    1 => 'closes tomorrow',
+    final days when days <= 7 => 'closes in $days days',
+    _ => null,
+  };
+}
+
 /// Compact age such as "15m", "8h" or "2d". Empty when the time is unknown.
 String elapsedLabel(DateTime? time, DateTime now) {
   if (time == null) return '';

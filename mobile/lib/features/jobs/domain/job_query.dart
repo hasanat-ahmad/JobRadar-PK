@@ -32,10 +32,13 @@ enum JobSort {
   found('Newest', 'discovered_at'),
   junior('Internships first', 'priority'),
   posted('Recently posted', 'posted_at'),
-  salary('Highest salary', 'salary_min');
+  salary('Highest salary', 'salary_min'),
+  closing('Closing soon', 'expires_at');
 
   const JobSort(this.label, this.column);
   final String label, column;
+
+  bool get ascending => this == junior || this == closing;
 }
 
 /// Filters with a fixed set of answers map label to stored value; the rest

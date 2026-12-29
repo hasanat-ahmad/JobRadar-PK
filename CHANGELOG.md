@@ -1,4 +1,7 @@
 # Unreleased
+## 1.7.0
+Jobs closing within a week say so in the list, and lists can be sorted by closing date. The phone reminds you two days before a job you saved or marked To apply closes. Reminders are scheduled on the phone, need no server, and can be switched off in Settings.
+
 ## Collector
 A run now catches up on every due source instead of six, no longer skips two-hour sources that are seconds early, and retries temporary failures after about two hours instead of a full interval. Arbeitnow is off because its response outgrew the size limit and it had no Pakistan listings.
 

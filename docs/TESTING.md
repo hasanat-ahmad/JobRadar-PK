@@ -53,3 +53,6 @@ In a clean cloud clone with the locked worker environment: 104 worker tests (exc
 
 ## Paper redesign
 On 2026-12-23, 47 Flutter tests, 104 worker unit tests, 6 scheduler tests, 5 PostgreSQL tests and the SQL role assertions passed locally. Flutter tests cover in-place updates, pagination, stage filters, tracking, stored preference values and the queries sent to the server. Layout checks run at 320, 360 and 1024 logical pixels, including text at twice the normal size. The screens were reviewed as rendered images with sample data in both themes, not on a phone.
+
+## Closing reminders
+On 2026-12-29, 62 Flutter tests passed. They cover closing labels, reminder times, no second reminder for a job, following saves and stages, offline starts, sign-out, permission and the Settings switch. A release build with sample jobs ran on an Android 16 emulator under a separate application ID. Reminders were delivered with the app killed and after a restart, combined when two jobs shared a day, and opened the right page from a cold start. With an hour-long window, Android delivered at the end of it when the clock was moved. The iOS app compiles; delivery on iOS and on the Pixel 7a was not tested.

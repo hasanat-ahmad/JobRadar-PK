@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobradar/app/router.dart';
 import 'package:jobradar/app/theme.dart';
@@ -9,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'support.dart';
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   Future<void> open(
     WidgetTester t,
     FakeJobs jobs, {
@@ -16,6 +19,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     Overview overview = const Overview(active: 27, mobile: 10, ai: 17),
+    FakeAlarms? alarms,
   }) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = size;
@@ -25,7 +29,10 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: design(brightness),
-        home: Workspace(fakeServices(jobs, overview: overview), (_) {}),
+        home: Workspace(
+          fakeServices(jobs, overview: overview, alarms: alarms),
+          (_) {},
+        ),
       ),
     );
     await t.pumpAndSettle();
@@ -114,6 +121,49 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Flutter Developer'), findsOneWidget);
     expect(find.text('Other role'), findsNothing);
+  });
+
+  testWidgets('rows show a closing date until the job is applied to', (
+    t,
+  ) async {
+    final soon = DateTime.now().add(const Duration(days: 3));
+    final jobs = FakeJobs([
+      sampleJob(1, expiresAt: soon),
+      sampleJob(
+        2,
+        expiresAt: soon,
+        application: const Application(Stage.applied),
+      ),
+      sampleJob(3, expiresAt: soon.add(const Duration(days: 20))),
+    ]);
+    await open(t, jobs);
+    expect(find.textContaining('closes in 3 days'), findsOneWidget);
+  });
+
+  testWidgets('saving a job that closes sets a reminder that opens it', (
+    t,
+  ) async {
+    final alarms = FakeAlarms();
+    await open(
+      t,
+      FakeJobs([
+        sampleJob(1, expiresAt: DateTime.now().add(const Duration(days: 9))),
+      ]),
+      alarms: alarms,
+    );
+    expect(alarms.scheduled, isEmpty);
+    await t.tap(find.byTooltip('Save'));
+    await t.pumpAndSettle();
+    final path = alarms.scheduled.values.single.path;
+    expect(path, '/job/${jobId(1)}');
+    alarms.tap!(path);
+    await t.pumpAndSettle();
+    expect(find.text('Build screens and ship them.'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    alarms.tap!('/saved');
+    await t.pumpAndSettle();
+    expect(find.text('Saved').hitTestable(), findsNWidgets(2));
   });
 
   testWidgets('applications filter by stage', (t) async {
