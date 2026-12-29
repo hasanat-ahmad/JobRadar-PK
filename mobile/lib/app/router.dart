@@ -45,7 +45,10 @@ class _Workspace extends State<Workspace> {
             ('/jobs', JobsPage(services, JobList.all)),
             ('/saved', JobsPage(services, JobList.saved)),
             ('/applied', JobsPage(services, JobList.applied)),
-            ('/settings', SettingsPage(services, push, widget.theme)),
+            (
+              '/settings',
+              SettingsPage(services, push, reminders, widget.theme),
+            ),
           ])
             StatefulShellBranch(
               routes: [GoRoute(path: path, builder: (_, _) => page)],
