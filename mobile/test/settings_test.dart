@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jobradar/app/services.dart';
 import 'package:jobradar/app/theme.dart';
 import 'package:jobradar/features/authentication/change_password_page.dart';
+import 'package:jobradar/features/notifications/alarms.dart';
 import 'package:jobradar/features/notifications/push.dart';
 import 'package:jobradar/features/notifications/reminders.dart';
 import 'package:jobradar/features/settings/preferences.dart';
@@ -18,6 +19,46 @@ Reminders reminders(Services s) => Reminders(s.jobs, s.alarms, onOpen: (_) {});
 void main() {
   setUpAll(() => registerFallbackValue(const Preferences()));
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  testWidgets('closing reminders can be switched off', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(400, 2400);
+    addTearDown(t.view.reset);
+    final alarms = FakeAlarms();
+    final services = fakeServices(FakeJobs([]), alarms: alarms);
+    when(() => services.account.savePreferences(any()))
+        .thenAnswer((_) async {});
+    await alarms.set(
+      Reminder(path: '/saved', title: '', body: '', when: DateTime(2099)),
+    );
+    final shared = reminders(services);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPage(
+            services,
+            Push(Client(), (_, _) {}),
+            shared,
+            (_) {},
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remind me before jobs close'));
+    await t.tap(find.text('Save preferences'));
+    await t.pumpAndSettle();
+    expect(alarms.scheduled, isEmpty);
+    expect(await shared.isOn(), isFalse);
+
+    await t.pumpAndSettle(const Duration(seconds: 5)); // Message closes.
+    alarms.permitted = false;
+    await t.tap(find.text('Remind me before jobs close'));
+    await t.tap(find.text('Save preferences'));
+    await t.pumpAndSettle();
+    expect(alarms.asked, 1);
+    expect(find.textContaining('allow notifications'), findsOneWidget);
+  });
 
   testWidgets('choices are saved together and apply the theme', (t) async {
     t.view.devicePixelRatio = 1;
