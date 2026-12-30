@@ -15,7 +15,7 @@ from .storage import expire, record
 GRACE = 10
 RETRY = 120
 # Enough for every configured source after the Mac has been asleep.
-MAX_BATCHES = 2
+MAX_BATCHES = 3
 
 
 def batches(plan):
