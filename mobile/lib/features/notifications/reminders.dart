@@ -23,39 +23,89 @@ DateTime? reminderTime(DateTime closes, DateTime now, {DateTime? last}) {
   return second.isAfter(now) && second.isBefore(closes) ? second : null;
 }
 
-/// One notification for every job due at [when]. Android may allow a rarely
+/// 10:00 a week after applying, or null when that has passed.
+DateTime? followUpTime(DateTime applied, DateTime now) {
+  final day = applied.toLocal();
+  final when = DateTime(day.year, day.month, day.day + 7, 10);
+  return when.isAfter(now) ? when : null;
+}
+
+/// Everything due at one time.
+class Due {
+  final closing = <Job>[];
+  final followUps = <AwaitingReply>[];
+}
+
+/// One notification for everything due at [when]. Android may allow a rarely
 /// opened app a single alarm a day, so separate ones could arrive late.
-Reminder reminderFor(List<Job> jobs, DateTime when) {
-  String line(Job j) => '${j.title} at ${j.company}';
-  final first = jobs.first;
-  if (jobs.length == 1) {
+Reminder reminderFor(Due due, DateTime when) {
+  final Due(:closing, :followUps) = due;
+  String named(Job j) => '${j.title} at ${j.company}';
+  String applied(AwaitingReply a) => a.title == null
+      ? 'a job that has since closed'
+      : '${a.title} at ${a.company}';
+  final count = closing.length + followUps.length;
+  final path = count == 1
+      ? jobPath(closing.firstOrNull?.id ?? followUps.first.id)!
+      : followUps.isEmpty && closing.any((j) => j.saved)
+      ? '/saved'
+      : '/applied';
+  if (count == 1 && closing.isNotEmpty) {
+    final job = closing.single;
     return Reminder(
-      path: jobPath(first.id)!,
+      path: path,
       title: 'Closing soon',
-      body: '${line(first)} closes on ${dateLabel(first.expiresAt!)}',
+      body: '${named(job)} closes on ${dateLabel(job.expiresAt!)}',
+      when: when,
+    );
+  }
+  if (count == 1) {
+    final job = followUps.single;
+    return Reminder(
+      // A hidden listing has no page to open.
+      path: job.title == null ? '/applied' : path,
+      title: 'Time to follow up',
+      body: 'You applied a week ago for ${applied(job)}',
       when: when,
     );
   }
   return Reminder(
-    path: jobs.any((j) => j.saved) ? '/saved' : '/applied',
-    title: '${jobs.length} jobs closing soon',
-    body: [for (final j in jobs) '${line(j)}, ${dateLabel(j.expiresAt!)}']
-        .join('\n'),
+    path: path,
+    title: followUps.isEmpty
+        ? '$count jobs closing soon'
+        : closing.isEmpty
+        ? '$count applications to follow up'
+        : '$count job reminders',
+    body: [
+      for (final j in closing) '${named(j)}, closes ${dateLabel(j.expiresAt!)}',
+      for (final a in followUps)
+        closing.isEmpty ? _capital(applied(a)) : 'Follow up: ${applied(a)}',
+    ].join('\n'),
     when: when,
   );
 }
 
+String _capital(String s) => s[0].toUpperCase() + s.substring(1);
+
+/// Which reminders the user wants on this phone.
+typedef ReminderChoices = ({bool closing, bool followUp});
+
 /// Kept on this phone only.
 class _Saved {
-  final bool on, asked;
+  final ReminderChoices on;
+  final bool asked;
   final Map<String, DateTime> times;
-  const _Saved({this.on = true, this.asked = false, this.times = const {}});
+  const _Saved({
+    this.on = (closing: true, followUp: true),
+    this.asked = false,
+    this.times = const {},
+  });
 
   factory _Saved.parse(String? text) {
     if (text == null) return const _Saved();
     final data = jsonDecode(text) as Map<String, dynamic>;
     return _Saved(
-      on: data['on'] != false,
+      on: (closing: data['on'] != false, followUp: data['followUp'] != false),
       asked: data['asked'] == true,
       times: {
         for (final MapEntry(:key, :value) in (data['times'] as Map).entries)
@@ -65,7 +115,8 @@ class _Saved {
   }
 
   String get text => jsonEncode({
-    'on': on,
+    'on': on.closing,
+    'followUp': on.followUp,
     'asked': asked,
     'times': {
       for (final MapEntry(:key, :value) in times.entries)
@@ -125,19 +176,16 @@ class Reminders {
     } catch (_) {}
   }
 
-  Future<bool> isOn() async => (await _read()).on;
+  Future<ReminderChoices> choices() async => (await _read()).on;
 
   /// Returns false when the phone blocks JobRadar's notifications.
-  Future<bool> turn({required bool on}) => _inTurn(() async {
-    if (!on) {
-      await _cancelAll();
-      await _write(const _Saved(on: false, asked: true));
-      return true;
-    }
-    await _write(const _Saved(asked: true));
-    final allowed = await alarms.allowed() || await alarms.ask();
+  Future<bool> choose(ReminderChoices on) => _inTurn(() async {
+    final saved = await _read();
+    await _write(_Saved(on: on, asked: true, times: saved.times));
+    final wanted = on.closing || on.followUp;
+    if (!wanted) await _cancelAll();
     unawaited(refresh());
-    return allowed;
+    return !wanted || await alarms.allowed() || await alarms.ask();
   });
 
   /// Removes this account's reminders from the phone.
@@ -155,20 +203,33 @@ class Reminders {
 
   Future<void> _sync() async {
     final saved = await _read();
-    if (!saved.on) return _cancelAll();
-    final wanted = await jobs.closing();
+    final on = saved.on;
+    final (closing, awaiting) = await (
+      on.closing ? jobs.closing() : Future.value(const <Job>[]),
+      on.followUp
+          ? jobs.awaitingReply()
+          : Future.value(const <AwaitingReply>[]),
+    ).wait;
     if (_closed) return;
     final time = now();
-    final times = <String, DateTime>{}, due = <DateTime, List<Job>>{};
-    for (final job in wanted) {
+    final times = <String, DateTime>{}, due = <DateTime, Due>{};
+    // A time already used stays on record, so it is not used again.
+    void plan(String key, DateTime? when, void Function(Due) add) {
+      if (when != null) add(due.putIfAbsent(when, Due.new));
+      if (when ?? saved.times[key] case final used?) times[key] = used;
+    }
+
+    for (final job in closing) {
       final last = saved.times[job.id];
       final when = reminderTime(job.expiresAt!, time, last: last);
-      if (when != null) due.putIfAbsent(when, () => []).add(job);
-      // A time already used stays on record, so it is not used again.
-      if (when ?? last case final used?) times[job.id] = used;
+      plan(job.id, when, (d) => d.closing.add(job));
     }
-    for (final MapEntry(key: time, value: jobs) in due.entries) {
-      await alarms.set(reminderFor(jobs, time));
+    for (final job in awaiting) {
+      final when = followUpTime(job.appliedAt, time);
+      plan('applied ${job.id}', when, (d) => d.followUps.add(job));
+    }
+    for (final MapEntry(key: time, value: all) in due.entries) {
+      await alarms.set(reminderFor(all, time));
     }
     // This keeps one that is due now but not shown yet.
     final keep = times.values.map(Reminder.idFor).toSet();
@@ -177,7 +238,7 @@ class Reminders {
     }
     // Ask only once there is something to be reminded about.
     final ask = !saved.asked && due.isNotEmpty && !await alarms.allowed();
-    await _write(_Saved(asked: saved.asked || ask, times: times));
+    await _write(_Saved(on: on, asked: saved.asked || ask, times: times));
     if (ask) await alarms.ask();
   }
 

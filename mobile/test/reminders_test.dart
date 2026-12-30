@@ -67,8 +67,8 @@ void main() {
       expect(both.path, '/saved');
       expect(
         both.body,
-        'Flutter Developer at Fixture, 10 Jan 2027\n'
-        'Flutter Developer at Fixture, 10 Jan 2027',
+        'Flutter Developer at Fixture, closes 10 Jan 2027\n'
+        'Flutter Developer at Fixture, closes 10 Jan 2027',
       );
 
       await jobs.setApplication(jobId(2), const Application(Stage.applied));
@@ -95,14 +95,14 @@ void main() {
     test('signing out clears them but keeps the choice', () async {
       await reminders.clear();
       expect(alarms.scheduled, isEmpty);
-      expect(await reminders.isOn(), isTrue);
+      expect((await reminders.choices()).closing, isTrue);
     });
 
     test('off stays off until switched on again', () async {
-      await reminders.turn(on: false);
+      await reminders.choose((closing: false, followUp: false));
       await reminders.refresh();
       expect(alarms.scheduled, isEmpty);
-      expect(await reminders.turn(on: true), isTrue);
+      expect(await reminders.choose((closing: true, followUp: false)), isTrue);
       await reminders.refresh();
       expect(alarms.scheduled.length, 1);
     });

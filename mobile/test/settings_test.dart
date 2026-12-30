@@ -46,10 +46,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Remind me before jobs close'));
+    await t.tap(find.text('Remind me to follow up'));
     await t.tap(find.text('Save preferences'));
     await t.pumpAndSettle();
     expect(alarms.scheduled, isEmpty);
-    expect(await shared.isOn(), isFalse);
+    expect((await shared.choices()).closing, isFalse);
 
     await t.pumpAndSettle(const Duration(seconds: 5)); // Message closes.
     alarms.permitted = false;

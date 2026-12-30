@@ -22,7 +22,8 @@ class SettingsPage extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Fetch(
-    () async => (await services.account.preferences(), await reminders.isOn()),
+    () async =>
+        (await services.account.preferences(), await reminders.choices()),
     (saved) => _Form(services, push, reminders, theme, saved.$1, saved.$2),
   );
 }
@@ -33,7 +34,7 @@ class _Form extends StatefulWidget {
   final Reminders reminders;
   final ValueChanged<ThemeMode> theme;
   final Preferences saved;
-  final bool remind;
+  final ReminderChoices remind;
   const _Form(
     this.services,
     this.push,
@@ -48,7 +49,7 @@ class _Form extends StatefulWidget {
 
 class _FormState extends State<_Form> {
   late Preferences saved = widget.saved, draft = widget.saved;
-  late bool savedRemind = widget.remind, remind = widget.remind;
+  late ReminderChoices savedRemind = widget.remind, remind = widget.remind;
   bool saving = false;
 
   /// Null until loaded; the count is only a help, so failures stay quiet.
@@ -80,7 +81,7 @@ class _FormState extends State<_Form> {
       if (mounted) widget.theme(ThemeMode.values.byName(next.theme));
       var allowed = true;
       if (nextRemind != savedRemind) {
-        allowed = await widget.reminders.turn(on: nextRemind);
+        allowed = await widget.reminders.choose(nextRemind);
         savedRemind = nextRemind;
       }
       if (!mounted) return;
@@ -168,8 +169,19 @@ class _FormState extends State<_Form> {
           subtitle: const Text(
             'Two days before, for jobs you saved or marked To apply.',
           ),
-          value: remind,
-          onChanged: (on) => setState(() => remind = on),
+          value: remind.closing,
+          onChanged: (on) =>
+              setState(() => remind = (closing: on, followUp: remind.followUp)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Remind me to follow up'),
+          subtitle: const Text(
+            'A week after you apply, if the job is still marked Applied.',
+          ),
+          value: remind.followUp,
+          onChanged: (on) =>
+              setState(() => remind = (closing: remind.closing, followUp: on)),
         ),
         const SizedBox(height: 36),
         Text('Job alerts', style: text.titleLarge),
