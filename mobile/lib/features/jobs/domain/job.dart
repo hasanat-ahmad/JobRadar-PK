@@ -6,7 +6,7 @@ typedef RowData = Map<String, dynamic>;
 /// A job as it appears in lists.
 class Job {
   final String id, title, company, attribution, applyUrl, status;
-  final String? location, workMode, experience, employment, currency;
+  final String? category, location, workMode, experience, employment, currency;
   final num? salaryMin, salaryMax;
   final DateTime? postedAt, discoveredAt, verifiedAt, expiresAt;
   final List<String> skills;
@@ -20,6 +20,7 @@ class Job {
     this.attribution = '',
     this.applyUrl = '',
     this.status = 'ACTIVE',
+    this.category,
     this.location,
     this.workMode,
     this.experience,
@@ -43,6 +44,7 @@ class Job {
     attribution: r['attribution'] ?? '',
     applyUrl: r['apply_url'] ?? '',
     status: r['status'] ?? 'ACTIVE',
+    category: r['category'],
     location: r['location'],
     workMode: r['work_mode'],
     experience: r['experience_level'],
@@ -87,6 +89,7 @@ class Job {
     attribution: attribution,
     applyUrl: applyUrl,
     status: status,
+    category: category,
     location: location,
     workMode: workMode,
     experience: experience,
