@@ -114,6 +114,20 @@ void main() {
     });
   });
 
+  test('a job in both fields alerts for either', () {
+    const prefs = Preferences(
+      rules: {
+        AlertRule.categories: ['AI_ML'],
+      },
+    );
+    expect(prefs.wouldAlert(sampleJob(1, category: 'BOTH')), isTrue);
+    expect(prefs.wouldAlert(sampleJob(1, category: 'AI_ML')), isTrue);
+    expect(
+      prefs.wouldAlert(sampleJob(1, category: 'MOBILE_DEVELOPMENT')),
+      isFalse,
+    );
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('selected choices stay readable in ${brightness.name}', (
       t,
