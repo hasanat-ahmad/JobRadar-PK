@@ -28,8 +28,8 @@ class JobRow extends StatelessWidget {
       ?(application?.stage.label ?? job.experience ?? job.workMode)
           ?.toLowerCase(),
       ?job.closedLabel,
-      elapsedLabel(job.discoveredAt, now),
-      ?closes,
+      // A deadline matters more than the age, and both rarely fit.
+      closes ?? elapsedLabel(job.discoveredAt, now),
     ].where((s) => s.isNotEmpty).join(', ');
     return DecoratedBox(
       decoration: BoxDecoration(
