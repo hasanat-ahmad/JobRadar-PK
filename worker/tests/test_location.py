@@ -126,6 +126,14 @@ def test_gig_work_is_not_an_ai_job(title):
     assert classify(title, "machine learning AI LLM")[0] == "IRRELEVANT"
 
 
+def test_worldwide_searches_run_daily_and_hide_gig_work():
+    extra = [source for source in config("sources") if source.get("worldwide")]
+    assert len(extra) == 8
+    for source in extra:
+        assert source["interval"] >= 1440
+        assert "country=PK&" in source["url"] and "ai_training=hide" in source["url"]
+
+
 def test_batches_cover_every_source_oldest_first():
     from datetime import UTC, datetime, timedelta
 
