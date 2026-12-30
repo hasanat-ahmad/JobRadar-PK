@@ -137,6 +137,39 @@ class SupabaseJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<AwaitingReply>> awaitingReply() async {
+    // Read from applications, because closed listings can be hidden.
+    final rows = await client
+        .from('applications')
+        .select('job_id,applied_at,jobs(title,companies(name))')
+        .eq('application_status', Stage.applied.code)
+        .not('applied_at', 'is', null)
+        .order('applied_at', ascending: false)
+        .limit(50);
+    return [
+      for (final r in rows)
+        AwaitingReply(
+          r['job_id'],
+          DateTime.parse(r['applied_at']),
+          title: r['jobs']?['title'],
+          company: r['jobs']?['companies']?['name'],
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Job>> alertable() async {
+    final rows = await client
+        .from('listings')
+        .select(
+          'id,title,company,category,location,work_mode,experience_level,employment_type',
+        )
+        .eq('status', 'ACTIVE')
+        .limit(1000);
+    return rows.map(Job.fromRow).toList();
+  }
+
+  @override
   Future<List<Job>> sample() async {
     final rows = await client
         .from('listings')

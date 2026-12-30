@@ -20,13 +20,16 @@ class JobRow extends StatelessWidget {
     final theme = Theme.of(context);
     final application = job.application;
     final now = DateTime.now();
+    final closes = job.active && job.awaitsApplying
+        ? closesLabel(job.expiresAt, now)
+        : null;
     final details = [
       job.company,
       ?(application?.stage.label ?? job.experience ?? job.workMode)
           ?.toLowerCase(),
       ?job.closedLabel,
-      elapsedLabel(job.discoveredAt, now),
-      if (job.active && job.awaitsApplying) ?closesLabel(job.expiresAt, now),
+      // A deadline matters more than the age, and both rarely fit.
+      closes ?? elapsedLabel(job.discoveredAt, now),
     ].where((s) => s.isNotEmpty).join(', ');
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -34,41 +37,47 @@ class JobRow extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onOpen,
-        child: Row(
+        // The bookmark sits beside the title, so the details get the full width.
+        child: Stack(
           children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(job.title, style: theme.textTheme.titleMedium),
-                    if (application != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 2),
-                        child: SizedBox(
-                          width: 150,
-                          child: StageBar(application.stage),
-                        ),
+            Padding(
+              padding: const EdgeInsets.only(top: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 48),
+                    child: Text(job.title, style: theme.textTheme.titleMedium),
+                  ),
+                  if (application != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 2),
+                      child: SizedBox(
+                        width: 150,
+                        child: StageBar(application.stage),
                       ),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      children: [Text(details), SourceLink(job)],
                     ),
-                  ],
-                ),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    children: [Text(details), SourceLink(job)],
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: job.saved ? 'Remove from saved' : 'Save',
-              onPressed: onSave,
-              color: job.saved
-                  ? theme.colorScheme.onSurface
-                  : theme.colorScheme.onSurfaceVariant,
-              icon: Icon(
-                job.saved ? Icons.bookmark : Icons.bookmark_outline,
-                size: 22,
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                tooltip: job.saved ? 'Remove from saved' : 'Save',
+                onPressed: onSave,
+                color: job.saved
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurfaceVariant,
+                icon: Icon(
+                  job.saved ? Icons.bookmark : Icons.bookmark_outline,
+                  size: 22,
+                ),
               ),
             ),
           ],

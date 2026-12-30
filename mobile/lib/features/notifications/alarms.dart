@@ -95,8 +95,8 @@ class PhoneAlarms implements Alarms {
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         'closing',
-        'Closing reminders',
-        channelDescription: 'Before a job you saved closes',
+        'Job reminders',
+        channelDescription: 'Closing dates and applications to follow up',
         importance: Importance.high,
         priority: Priority.high,
         // Job hunting is private; hide the details on a locked phone.

@@ -30,6 +30,7 @@ Job sampleJob(
   String? experience = 'Junior',
   bool saved = false,
   String status = 'ACTIVE',
+  String? category,
   Application? application,
   List<String> skills = const [],
   DateTime? expiresAt,
@@ -43,6 +44,7 @@ Job sampleJob(
   attribution: 'Himalayas Mobile',
   applyUrl: 'https://himalayas.app/companies/fixture/jobs/$n',
   status: status,
+  category: category,
   discoveredAt: DateTime.now().subtract(Duration(hours: n * 3 + 2)),
   saved: saved,
   application: application,
@@ -105,6 +107,27 @@ class FakeJobs implements JobsRepository {
           if (j.awaitsApplying) j,
     ];
   }
+
+  @override
+  Future<List<AwaitingReply>> awaitingReply() async {
+    if (offline) throw StateError('offline');
+    return [
+      for (final j in stored)
+        if (j.application case Application(
+          stage: Stage.applied,
+          :final appliedAt?,
+        ))
+          AwaitingReply(
+            j.id,
+            appliedAt,
+            title: j.active ? j.title : null,
+            company: j.active ? j.company : null,
+          ),
+    ];
+  }
+
+  @override
+  Future<List<Job>> alertable() async => stored;
 
   @override
   Future<List<Job>> sample() async => stored;

@@ -22,7 +22,8 @@ class SettingsPage extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Fetch(
-    () async => (await services.account.preferences(), await reminders.isOn()),
+    () async =>
+        (await services.account.preferences(), await reminders.choices()),
     (saved) => _Form(services, push, reminders, theme, saved.$1, saved.$2),
   );
 }
@@ -33,7 +34,7 @@ class _Form extends StatefulWidget {
   final Reminders reminders;
   final ValueChanged<ThemeMode> theme;
   final Preferences saved;
-  final bool remind;
+  final ReminderChoices remind;
   const _Form(
     this.services,
     this.push,
@@ -48,8 +49,22 @@ class _Form extends StatefulWidget {
 
 class _FormState extends State<_Form> {
   late Preferences saved = widget.saved, draft = widget.saved;
-  late bool savedRemind = widget.remind, remind = widget.remind;
+  late ReminderChoices savedRemind = widget.remind, remind = widget.remind;
   bool saving = false;
+
+  /// Null until loaded; the count is only a help, so failures stay quiet.
+  List<Job>? jobs;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.jobs
+        .alertable()
+        .then((all) {
+          if (mounted) setState(() => jobs = all);
+        })
+        .catchError((Object _) {});
+  }
 
   void edit(Preferences next) => setState(() => draft = next);
 
@@ -66,7 +81,7 @@ class _FormState extends State<_Form> {
       if (mounted) widget.theme(ThemeMode.values.byName(next.theme));
       var allowed = true;
       if (nextRemind != savedRemind) {
-        allowed = await widget.reminders.turn(on: nextRemind);
+        allowed = await widget.reminders.choose(nextRemind);
         savedRemind = nextRemind;
       }
       if (!mounted) return;
@@ -154,8 +169,19 @@ class _FormState extends State<_Form> {
           subtitle: const Text(
             'Two days before, for jobs you saved or marked To apply.',
           ),
-          value: remind,
-          onChanged: (on) => setState(() => remind = on),
+          value: remind.closing,
+          onChanged: (on) =>
+              setState(() => remind = (closing: on, followUp: remind.followUp)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Remind me to follow up'),
+          subtitle: const Text(
+            'A week after you apply, if the job is still marked Applied.',
+          ),
+          value: remind.followUp,
+          onChanged: (on) =>
+              setState(() => remind = (closing: remind.closing, followUp: on)),
         ),
         const SizedBox(height: 36),
         Text('Job alerts', style: text.titleLarge),
@@ -188,6 +214,7 @@ class _FormState extends State<_Form> {
         ),
         for (final rule in AlertRule.values)
           rule.choices.isEmpty ? typedRule(rule) : chosenRule(rule),
+        if (jobs case final all?) matching(all),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: saving ? null : save,
@@ -206,6 +233,30 @@ class _FormState extends State<_Form> {
           onTap: () => guard(context, deleteAccount),
         ),
       ],
+    );
+  }
+
+  Widget matching(List<Job> all) {
+    final colors = Theme.of(context).colorScheme;
+    final count = all.where(draft.wouldAlert).length;
+    final places = draft.rules[AlertRule.locations] ?? const [];
+    final placeIsWhy =
+        count == 0 &&
+        places.isNotEmpty &&
+        all.any(
+          draft
+              .copyWith(rules: {...draft.rules, AlertRule.locations: const []})
+              .wouldAlert,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Text(
+        [
+          '$count of ${all.length} current jobs match these choices.',
+          if (placeIsWhy) 'Most listings say "Pakistan" rather than a city, so try that or leave locations empty.',
+        ].join(' '),
+        style: count == 0 ? TextStyle(color: colors.error) : null,
+      ),
     );
   }
 

@@ -46,10 +46,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Remind me before jobs close'));
+    await t.tap(find.text('Remind me to follow up'));
     await t.tap(find.text('Save preferences'));
     await t.pumpAndSettle();
     expect(alarms.scheduled, isEmpty);
-    expect(await shared.isOn(), isFalse);
+    expect((await shared.choices()).closing, isFalse);
 
     await t.pumpAndSettle(const Duration(seconds: 5)); // Message closes.
     alarms.permitted = false;
@@ -112,6 +113,53 @@ void main() {
       'preferred_employment_types': ['Temporary', 'Contractor', 'Contract'],
       'preferred_locations': ['Lahore', 'Karachi'],
     });
+  });
+
+  testWidgets('shows how many jobs the alert choices match', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(400, 2400);
+    addTearDown(t.view.reset);
+    final services = fakeServices(
+      FakeJobs([sampleJob(1), sampleJob(2, experience: 'Senior')]),
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPage(
+            services,
+            Push(Client(), (_, _) {}),
+            reminders(services),
+            (_) {},
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('2 of 2 current jobs'), findsOneWidget);
+    await t.tap(find.text('Junior'));
+    await t.pump();
+    expect(find.textContaining('1 of 2 current jobs'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), 'Islamabad');
+    await t.pump();
+    expect(find.textContaining('0 of 2 current jobs'), findsOneWidget);
+    expect(find.textContaining('rather than a city'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), 'pakistan');
+    await t.pump();
+    expect(find.textContaining('1 of 2 current jobs'), findsOneWidget);
+  });
+
+  test('a job in both fields alerts for either', () {
+    const prefs = Preferences(
+      rules: {
+        AlertRule.categories: ['AI_ML'],
+      },
+    );
+    expect(prefs.wouldAlert(sampleJob(1, category: 'BOTH')), isTrue);
+    expect(prefs.wouldAlert(sampleJob(1, category: 'AI_ML')), isTrue);
+    expect(
+      prefs.wouldAlert(sampleJob(1, category: 'MOBILE_DEVELOPMENT')),
+      isFalse,
+    );
   });
 
   for (final brightness in Brightness.values) {

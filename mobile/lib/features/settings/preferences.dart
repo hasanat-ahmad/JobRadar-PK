@@ -41,6 +41,25 @@ class Preferences {
     rules: rules ?? this.rules,
   );
 
+  /// Whether an alert would be sent for [job]. Keep in step with
+  /// radar.enqueue() in 001_core.sql, which decides on the server.
+  bool wouldAlert(Job job) {
+    bool any(AlertRule rule, bool Function(String) test) {
+      final wanted = rules[rule] ?? const [];
+      return wanted.isEmpty || wanted.any(test);
+    }
+
+    final location = (job.location ?? '').toLowerCase();
+    return any(
+          AlertRule.categories,
+          (v) => v == job.category || job.category == 'BOTH',
+        ) &&
+        any(AlertRule.levels, (v) => v == job.experience) &&
+        any(AlertRule.workModes, (v) => v == job.workMode) &&
+        any(AlertRule.employment, (v) => v == job.employment) &&
+        any(AlertRule.locations, (v) => location.contains(v.toLowerCase()));
+  }
+
   /// Adds or removes every stored spelling behind one choice.
   Preferences toggle(AlertRule rule, List<String> values) {
     final current = {...?rules[rule]};

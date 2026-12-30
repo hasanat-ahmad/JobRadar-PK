@@ -3,6 +3,8 @@
 |---|---|---|---|
 | Himalayas | Pakistan ML search | 2 hours | 16 matches |
 | Himalayas | Pakistan mobile search | 2 hours | 10 matches |
+| Himalayas | Entry-level roles open to Pakistan | Daily | Trial 2026-12-30: 5 matches |
+| Himalayas | Seven worldwide searches | Daily | Trial 2026-12-30: 36 distinct matches with the above |
 | Remote OK | First API page | 6 hours | 0 matches |
 | Arbeitnow | First API page, Europe focused | Off since 2026-12-23 | 0 matches |
 
@@ -18,4 +20,4 @@ Added Android and Flutter Pakistan searches on the same permitted Himalayas API 
 
 ## Daily coverage expansion
 
-The four new Pakistan-filtered Himalayas searches are iOS, React Native, AI Engineer and Data Science. Each runs daily, using the same documented no-key API and attribution policy. The scheduler reserves both attempts for at most six due sources per batch and runs up to two batches, so all nine enabled sources can catch up in one run. Their live results are not yet verified: the cloud environment could not resolve the provider hostname. No company-specific permission or general-search access is inferred.
+The four new Pakistan-filtered Himalayas searches are iOS, React Native, AI Engineer and Data Science. Each runs daily, using the same documented no-key API and attribution policy. The scheduler reserves both attempts for at most six due sources per batch and runs up to three batches, so all 17 enabled sources can catch up in one run. Their live results are not yet verified: the cloud environment could not resolve the provider hostname. No company-specific permission or general-search access is inferred.

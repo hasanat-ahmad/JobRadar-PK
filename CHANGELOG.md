@@ -1,4 +1,9 @@
 # Unreleased
+## 1.8.0
+A radar app icon replaces the default Flutter logo. The phone reminds you to follow up a week after you apply. Settings shows how many current jobs match your alert choices and explains when a city rules them all out. Job rows keep the deadline and source on one line.
+
+Eight daily Himalayas searches add entry-level jobs and worldwide roles that accept applicants in Pakistan. AI training gigs and task creation listings are left out.
+
 ## 1.7.0
 Jobs closing within a week say so in the list, and lists can be sorted by closing date. The phone reminds you two days before a job you saved or marked To apply closes. Reminders are scheduled on the phone, need no server, and can be switched off in Settings.
 

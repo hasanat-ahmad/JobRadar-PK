@@ -6,6 +6,12 @@ from urllib.parse import urlsplit
 from .base import BaseJobSource
 
 
+def open_at_pkt(r):
+    """Whether Pakistan's UTC+5 is allowed. No listed offsets means no limit."""
+    offsets = r.get("timezoneRestrictions") or []
+    return not offsets or 5 in offsets
+
+
 class Board(BaseJobSource):
     allows_empty = True
 
@@ -13,13 +19,23 @@ class Board(BaseJobSource):
         return json.loads(body)["jobs"]
 
     def normalize(self, r):
-        loc = r["locationRestrictions"]
-        if not isinstance(loc, list) or "Pakistan" not in loc:
+        loc = r.get("locationRestrictions") or []
+        if not isinstance(loc, list):
+            raise ValueError
+        if "Pakistan" in loc:
+            location = "Pakistan"
+        elif self.cfg.get("worldwide") is True and not loc and open_at_pkt(r):
+            # The API documents no restrictions as open to every country.
+            location = "Worldwide, including Pakistan"
+        elif self.cfg.get("worldwide") is True:
+            # Well formed but closed to Pakistan: dropped later, not an error.
+            location = ", ".join(loc) or "Worldwide"
+        else:
             raise ValueError
         return dict(
             title=r["title"],
             company=r["companyName"],
-            location="Pakistan",
+            location=location,
             description=r.get("description"),
             apply_url=r["applicationLink"],
             external_id=r["guid"],
