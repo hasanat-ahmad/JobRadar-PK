@@ -78,8 +78,8 @@ def run(mode: str, usage: int) -> None:
         cwd=ROOT,
         env=env,
         input=token,
-        # A sync may fetch two batches of up to 125 seconds each.
-        timeout=360 if mode == "sync" else 210,
+        # A sync may fetch three batches of up to 125 seconds each.
+        timeout=480 if mode == "sync" else 210,
         check=True,
     )
 
