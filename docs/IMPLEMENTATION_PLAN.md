@@ -111,3 +111,11 @@ See [the test record](TESTING.md) and [remaining limitations](KNOWN_LIMITATIONS.
 - [x] Added closing labels, sorting by closing date and reminders scheduled on the phone, with a switch in Settings. No server, migration or paid service is involved.
 - [x] Verified delivery with the app killed, after a restart and from a cold start on an Android emulator, using sample jobs. Fixed a job opening twice from one tap.
 - [ ] Install 1.7.0 on the Pixel 7a and confirm a reminder there. Test delivery on iOS.
+
+## Icon, follow-ups, alert clarity and wider sources · 2026-12-30
+- [x] Installed 1.7.0 on the Pixel 7a. Live closing labels and sorting work.
+- [ ] Confirm that a reminder arrives on the Pixel 7a.
+- [x] Added a radar icon, follow-up reminders, alert match counts and one-line job rows.
+- [x] Added eight daily Himalayas searches for entry-level and worldwide roles, and rules against AI gig work. Tried them live without saving.
+- [x] Updated the installed collector on the Mac with a backup. The first run checked eight sources without failures and added 35 jobs.
+- [ ] Install 1.8.0 on the Pixel 7a.

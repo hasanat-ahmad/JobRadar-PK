@@ -56,3 +56,6 @@ On 2026-12-23, 47 Flutter tests, 104 worker unit tests, 6 scheduler tests, 5 Pos
 
 ## Closing reminders
 On 2026-12-29, 62 Flutter tests passed. They cover closing labels, reminder times, no second reminder for a job, following saves and stages, offline starts, sign-out, permission and the Settings switch. A release build with sample jobs ran on an Android 16 emulator under a separate application ID. Reminders were delivered with the app killed and after a restart, combined when two jobs shared a day, and opened the right page from a cold start. With an hour-long window, Android delivered at the end of it when the clock was moved. The iOS app compiles; delivery on iOS and on the Pixel 7a was not tested.
+
+## Icon, follow-ups, match counts and worldwide roles
+On 2026-12-30, 67 Flutter tests and the worker checks passed. Tests cover follow-up times, combined reminders, listings that have since closed, match counts and worldwide eligibility. The eight new searches ran live without writing to the database and returned 36 distinct jobs. The icon, notification, job rows and Settings were checked on an Android 16 emulator with sample jobs. The hosted API accepted the shape of the new queries; results for a signed-in account were not checked.
