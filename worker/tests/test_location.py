@@ -80,6 +80,38 @@ def test_daily_search_expansion_preserves_run_budget_and_scope():
     )
 
 
+def board(**changes):
+    import json
+
+    from jobradar.sources import Board
+
+    row = {
+        "title": "Flutter Developer",
+        "companyName": "Example",
+        "applicationLink": "https://example.org/job",
+        "guid": "1",
+        "expiryDate": 4102444800,
+        "locationRestrictions": [],
+        "timezoneRestrictions": [],
+    }
+    cfg = {"url": "https://example.org", "worldwide": changes.pop("worldwide", True)}
+    source = Board(cfg, None)
+    return source.normalize(
+        source.parse(json.dumps({"jobs": [{**row, **changes}]}))[0]
+    )["location"]
+
+
+def test_worldwide_roles_need_an_opted_in_source_and_pakistan_hours():
+    assert pakistan_location(board())
+    assert pakistan_location(board(timezoneRestrictions=[4, 5]))
+    assert board(locationRestrictions=["Pakistan", "India"]) == "Pakistan"
+    assert not pakistan_location(board(timezoneRestrictions=[-5, -8]))
+    assert not pakistan_location(board(locationRestrictions=["Germany"]))
+    for refused in ({"worldwide": False}, {"locationRestrictions": "Worldwide"}):
+        with pytest.raises(ValueError):
+            board(**refused)
+
+
 def test_batches_cover_every_source_oldest_first():
     from datetime import UTC, datetime, timedelta
 
