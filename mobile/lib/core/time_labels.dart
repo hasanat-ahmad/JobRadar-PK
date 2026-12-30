@@ -26,14 +26,14 @@ int _daysUntil(DateTime time, DateTime now) {
   return day(time.toLocal()).difference(day(now.toLocal())).inDays;
 }
 
-/// For example "closes in 3 days". Null when that is over a week away, has
+/// For example "3 days left". Null when that is over a week away, has
 /// passed or is unknown.
 String? closesLabel(DateTime? time, DateTime now) {
   if (time == null || !time.isAfter(now)) return null;
   return switch (_daysUntil(time, now)) {
     0 => 'closes today',
-    1 => 'closes tomorrow',
-    final days when days <= 7 => 'closes in $days days',
+    1 => '1 day left',
+    final days when days <= 7 => '$days days left',
     _ => null,
   };
 }

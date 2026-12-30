@@ -137,7 +137,7 @@ void main() {
       sampleJob(3, expiresAt: soon.add(const Duration(days: 20))),
     ]);
     await open(t, jobs);
-    expect(find.textContaining('closes in 3 days'), findsOneWidget);
+    expect(find.textContaining('3 days left'), findsOneWidget);
   });
 
   testWidgets('saving a job that closes sets a reminder that opens it', (
