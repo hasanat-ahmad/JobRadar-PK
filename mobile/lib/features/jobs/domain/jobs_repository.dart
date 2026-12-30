@@ -25,6 +25,9 @@ abstract interface class JobsRepository {
   /// Open jobs the user saved or means to apply to, soonest closing first.
   Future<List<Job>> closing();
 
+  /// Active jobs with the facts alerts are matched on.
+  Future<List<Job>> alertable();
+
   /// Recent active jobs for the insights page.
   Future<List<Job>> sample();
 }

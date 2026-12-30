@@ -109,6 +109,9 @@ class FakeJobs implements JobsRepository {
   }
 
   @override
+  Future<List<Job>> alertable() async => stored;
+
+  @override
   Future<List<Job>> sample() async => stored;
 }
 

@@ -137,6 +137,18 @@ class SupabaseJobsRepository implements JobsRepository {
   }
 
   @override
+  Future<List<Job>> alertable() async {
+    final rows = await client
+        .from('listings')
+        .select(
+          'id,title,company,category,location,work_mode,experience_level,employment_type',
+        )
+        .eq('status', 'ACTIVE')
+        .limit(1000);
+    return rows.map(Job.fromRow).toList();
+  }
+
+  @override
   Future<List<Job>> sample() async {
     final rows = await client
         .from('listings')
