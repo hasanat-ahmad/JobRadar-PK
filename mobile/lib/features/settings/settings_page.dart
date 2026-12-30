@@ -51,6 +51,20 @@ class _FormState extends State<_Form> {
   late bool savedRemind = widget.remind, remind = widget.remind;
   bool saving = false;
 
+  /// Null until loaded; the count is only a help, so failures stay quiet.
+  List<Job>? jobs;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.jobs
+        .alertable()
+        .then((all) {
+          if (mounted) setState(() => jobs = all);
+        })
+        .catchError((Object _) {});
+  }
+
   void edit(Preferences next) => setState(() => draft = next);
 
   Future<void> save() async {
@@ -188,6 +202,7 @@ class _FormState extends State<_Form> {
         ),
         for (final rule in AlertRule.values)
           rule.choices.isEmpty ? typedRule(rule) : chosenRule(rule),
+        if (jobs case final all?) matching(all),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: saving ? null : save,
@@ -206,6 +221,30 @@ class _FormState extends State<_Form> {
           onTap: () => guard(context, deleteAccount),
         ),
       ],
+    );
+  }
+
+  Widget matching(List<Job> all) {
+    final colors = Theme.of(context).colorScheme;
+    final count = all.where(draft.wouldAlert).length;
+    final places = draft.rules[AlertRule.locations] ?? const [];
+    final placeIsWhy =
+        count == 0 &&
+        places.isNotEmpty &&
+        all.any(
+          draft
+              .copyWith(rules: {...draft.rules, AlertRule.locations: const []})
+              .wouldAlert,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Text(
+        [
+          '$count of ${all.length} current jobs match these choices.',
+          if (placeIsWhy) 'Most listings say "Pakistan" rather than a city, so try that or leave locations empty.',
+        ].join(' '),
+        style: count == 0 ? TextStyle(color: colors.error) : null,
+      ),
     );
   }
 
