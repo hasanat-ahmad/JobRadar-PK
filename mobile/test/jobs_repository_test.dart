@@ -84,6 +84,14 @@ void main() {
     expect(q['limit'], ['50']);
   });
 
+  test('follow-ups come from applications at the Applied stage', () async {
+    await SupabaseJobsRepository(client).awaitingReply();
+    final q = seen.single.queryParametersAll;
+    expect(seen.single.path, endsWith('/applications'));
+    expect(q['application_status'], ['eq.APPLIED']);
+    expect(q['applied_at'], ['not.is.null']);
+  });
+
   test('To apply includes entries stored under the older name', () async {
     final q = await ask(
       const JobQuery(JobList.applied, stages: StageGroup.toApply),
