@@ -8,3 +8,4 @@
 - {name: Himalayas React Native, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=react%20native', interval: 1440, approved: true}
 - {name: Himalayas AI Engineer, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=AI%20engineer', interval: 1440, approved: true}
 - {name: Himalayas Data Science, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&exclude_worldwide=true&q=data%20scientist', interval: 1440, approved: true}
+- {name: Himalayas Entry Level, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&seniority=Entry-level&ai_training=hide&q=engineer', interval: 1440, worldwide: true, approved: true}
