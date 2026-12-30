@@ -112,6 +112,20 @@ def test_worldwide_roles_need_an_opted_in_source_and_pakistan_hours():
             board(**refused)
 
 
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Software Engineer, Physics (AI Task Creation)",
+        "AI Evaluators, T2",
+        "Ubuntu/Linux User for AI Data Training",
+    ],
+)
+def test_gig_work_is_not_an_ai_job(title):
+    from jobradar.classification import classify
+
+    assert classify(title, "machine learning AI LLM")[0] == "IRRELEVANT"
+
+
 def test_batches_cover_every_source_oldest_first():
     from datetime import UTC, datetime, timedelta
 
