@@ -77,6 +77,57 @@ void main() {
       expect(alarms.scheduled, isEmpty);
     });
 
+    test('reminds to follow up once, a week after applying', () async {
+      jobs.stored = [
+        sampleJob(
+          1,
+          application: Application(
+            Stage.applied,
+            appliedAt: DateTime(2027, 1, 1, 20),
+          ),
+        ),
+        sampleJob(
+          2,
+          application: Application(
+            Stage.applied,
+            appliedAt: DateTime(2026, 11, 1),
+          ),
+        ),
+      ];
+      await reminders.refresh();
+      final only = alarms.scheduled.values.single;
+      expect(only.when, DateTime(2027, 1, 8, 10));
+      expect(only.title, 'Time to follow up');
+      expect(only.path, '/job/${jobId(1)}');
+
+      await jobs.setApplication(jobId(1), const Application(Stage.interview));
+      await settle();
+      expect(alarms.scheduled, isEmpty);
+    });
+
+    test('combines closing dates and follow-ups on the same day', () async {
+      jobs.stored = [
+        ...jobs.stored,
+        sampleJob(
+          3,
+          status: 'EXPIRED',
+          application: Application(
+            Stage.applied,
+            appliedAt: DateTime(2027, 1, 1),
+          ),
+        ),
+      ];
+      await reminders.refresh();
+      final only = alarms.scheduled.values.single;
+      expect(only.title, '2 job reminders');
+      expect(only.path, '/applied');
+      expect(only.body, endsWith('Follow up: a job that has since closed'));
+      await reminders.choose((closing: false, followUp: true));
+      await settle();
+      expect(alarms.scheduled.values.single.title, 'Time to follow up');
+      expect(alarms.scheduled.values.single.path, '/applied');
+    });
+
     test('keeps a due reminder and does not add a second', () async {
       now = DateTime(2027, 1, 8, 10, 2);
       await reminders.refresh();
