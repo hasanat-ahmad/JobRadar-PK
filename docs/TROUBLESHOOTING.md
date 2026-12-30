@@ -11,7 +11,7 @@
 | NETWORK_ERROR | Check connectivity and DNS. The worker makes up to three attempts to establish a transiently unavailable connection. It never replays a write. |
 | AUTHENTICATION_ERROR or DATABASE_ERROR | Check login role, certificate path, permissions and migrations. Check the stage and finish time in the private schedule.json before retrying. |
 | QUOTA_EXCEEDED | Check monthly EGRESS_MB, pg_database_size and request limits. Keep the limits enabled. |
-| Alerts absent | Default APK disables push. Confirm client defines, permission, saved preference, active device and an event created after opt-in. Check UTC daily delivery and sender status. |
+| Alerts absent | Check that Settings shows current jobs matching your choices; most listings say Pakistan, not a city. Default APK disables push. Confirm client defines, permission, saved preference, active device and an event created after opt-in. Check UTC daily delivery and sender status. |
 | Closing reminder absent | Allow notifications for JobRadar in the phone settings and check Settings → Remind me before jobs close. The job needs a closing date at least a day away and must be saved or To apply. Open the app once after a force stop. |
 | Runner skipped | Private main branch, RADAR_ENABLED, default branch schedule and an online ARM64 macOS runner are required. |
 | APK update rejected | Verify signer matches the installed app, which may use the debug key, and build version has not decreased. Preserve the original key. |

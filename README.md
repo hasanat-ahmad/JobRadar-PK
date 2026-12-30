@@ -20,7 +20,7 @@ Four tabs: **Jobs**, **Saved**, **Applied** and **Settings**.
 - Tap a job for its details. **Track** starts an application, and the progress bar follows it: To apply, Applied, Test, Interview, Offer. Move it forward in one tap, or choose **Edit** to add private notes, close it or stop tracking. Stopping deletes the notes.
 - **Applied** groups applications by stage.
 - Jobs closing within a week show how long is left. Choose **Closing soon** in the filters to sort by closing date.
-- The phone reminds you two days before a job you saved or marked To apply closes, or the day before if you save it later than that. Reminders arrive between 10:00 and 11:00, even offline. Switch them off under **Settings → Remind me before jobs close**.
+- The phone reminds you two days before a job you saved or marked To apply closes, or the day before if you save it later than that. It also reminds you to follow up a week after you apply, if the job is still marked Applied. Reminders arrive between 10:00 and 11:00, even offline. Switch either kind off under **Settings → Reminders**.
 - The underlined name on each listing opens the provider's page.
 
 ## Accounts
@@ -37,7 +37,7 @@ The hosted project currently uses Supabase's built-in email, which only delivers
 
 - Open a job with detected skills and tap **Compare skills**. Paste text to see matched and missing terms. The app clears the input after comparing locally.
 - **Settings → Job insights** summarizes up to 100 recent active listings. Employer and location counts describe this feed only.
-- **Settings → Notify on this phone** requests Android permission when you save. Only new matching jobs trigger alerts.
+- **Settings → Notify on this phone** requests Android permission when you save. Only new matching jobs trigger alerts. The page counts how many current jobs match your choices.
 
 ## Start here
 
