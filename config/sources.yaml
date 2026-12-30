@@ -13,3 +13,6 @@
 - {name: Himalayas Worldwide Android, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=android', interval: 1440, worldwide: true, approved: true}
 - {name: Himalayas Worldwide iOS, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=ios', interval: 1440, worldwide: true, approved: true}
 - {name: Himalayas Worldwide React Native, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=react%20native', interval: 1440, worldwide: true, approved: true}
+- {name: Himalayas Worldwide ML, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=machine%20learning', interval: 1440, worldwide: true, approved: true}
+- {name: Himalayas Worldwide AI Engineer, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=AI%20engineer', interval: 1440, worldwide: true, approved: true}
+- {name: Himalayas Worldwide Data Science, kind: board, url: 'https://himalayas.app/jobs/api/search?country=PK&worldwide=true&ai_training=hide&q=data%20scientist', interval: 1440, worldwide: true, approved: true}
