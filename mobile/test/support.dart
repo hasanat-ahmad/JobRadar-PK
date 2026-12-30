@@ -109,6 +109,24 @@ class FakeJobs implements JobsRepository {
   }
 
   @override
+  Future<List<AwaitingReply>> awaitingReply() async {
+    if (offline) throw StateError('offline');
+    return [
+      for (final j in stored)
+        if (j.application case Application(
+          stage: Stage.applied,
+          :final appliedAt?,
+        ))
+          AwaitingReply(
+            j.id,
+            appliedAt,
+            title: j.active ? j.title : null,
+            company: j.active ? j.company : null,
+          ),
+    ];
+  }
+
+  @override
   Future<List<Job>> alertable() async => stored;
 
   @override
